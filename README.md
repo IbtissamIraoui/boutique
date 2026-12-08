@@ -15,3 +15,29 @@ npm run dev   # http://localhost:3000
 ## À faire ensuite
 - Remplacer les images de démo par vos photos (fond transparent, format portrait 200×310 idéal pour le portant).
 - Brancher la commande à un backend (voir le `TODO` dans `app/commande/page.tsx`) et éventuellement un paiement par carte.
+
+## Essayage 3D (`/essayage`)
+
+Mannequin et vêtements entièrement générés en code avec three.js (aucun modèle 3D téléchargé, donc aucune question de licence).
+Lien direct vers un article : `/essayage?product=<id>`.
+
+- `lib/tryon3d/body-config.ts` : proportions et réglages (le seul fichier à modifier pour ajuster le rendu).
+- `lib/tryon3d/geometry.ts` : profils du buste et des membres (LatheGeometry), sculpture, textures de tissu.
+- `components/tryon3d/` : `mannequin.tsx`, `garment.tsx`, `scene.tsx` (lumière, ombre, contrôles), `controls-panel.tsx`, `studio.tsx` (état de la page, repli sans WebGL).
+
+### Ajuster les proportions du mannequin
+
+Dans `BODIES` (`femme`, `homme`), toutes les valeurs sont en mètres :
+- hauteurs : `legLength`, `hipRise`, `hipToWaist`, `waistToChest`, `chestToShoulder`, `neckLength` ;
+- demi-largeurs : `hips`, `waist`, `chest`, `shoulderWidth`, `neck`, `head` ;
+- `depth` : profondeur du buste en proportion de la largeur ; `bust` et `glutes` : reliefs avant et arrière ;
+- bras et jambes : longueurs (`upperArm`, `forearm`), rayons (`armTop`, `elbow`, `wrist`, `thighTop`, `knee`, `ankle`), pose (`armSpread`, `elbowBend`).
+
+`BODY_SIZES` règle la silhouette S/M/L (facteurs de largeur et de hauteur).
+`EASE` règle l'aisance des vêtements : une taille au-dessus de la silhouette flotte, une taille en dessous serre.
+
+### Ajouter un type de vêtement
+
+1. Ajoutez le nom à `GarmentType` et une entrée dans `GARMENTS` (`body-config.ts`) : longueur (`hemDrop`), manches `short`/`long`, col `crew`/`shirt`/`hood`, `ribbed`, `extraEase`, `buttons`, `pocket`.
+2. Si le modèle a besoin d'une pièce nouvelle (une poche poitrine, par exemple), ajoutez-la dans `buildTorso` ou `buildSleeve` (`components/tryon3d/garment.tsx`). Pour une pièce posée sur le corps, utilisez `garmentProfile` + `garmentGeometry` ; pour un détail placé sur la surface, `surfacePoint`.
+3. Donnez ce type au champ `garment` des produits concernés dans `lib/products.ts`.

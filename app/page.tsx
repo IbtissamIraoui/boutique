@@ -1,26 +1,39 @@
 import Link from "next/link";
-import { ProductRail } from "@/components/ui/product-rail";
+import ClothingRailHero, { type RailGarment } from "@/components/ui/product-rail-gallery";
 import { ProductCard } from "@/components/product-card";
-import { PRODUCTS } from "@/lib/products";
+import { PRODUCTS, formatPrice } from "@/lib/products";
+
+const RAIL_ITEMS: RailGarment[] = PRODUCTS.map((p) => ({
+  id: p.id,
+  name: p.name,
+  description: p.description,
+  details: p.details,
+  kind: p.kind,
+  color: p.color,
+  tag: formatPrice(p.price),
+  image: p.image,
+  backImage: p.backImage,
+  sideImage: p.sideImage,
+}));
 
 export default function HomePage() {
   return (
     <>
-      <section className="overflow-hidden pt-14 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-muted">Nouvelle saison · {PRODUCTS.length} pièces sur le portant</p>
-        <h1 className="mx-auto mt-3 max-w-2xl text-balance px-6 text-3xl font-medium tracking-tight sm:text-5xl">
-          Un portant que vous pouvez feuilleter, directement sur la page.
-        </h1>
-        <p className="mx-auto mt-3 max-w-md px-6 text-sm text-muted">
-          Survolez une pièce pour la mettre en avant et voir son dos. Cliquez pour la découvrir.
-        </p>
-        <div className="mt-10">
-          <ProductRail items={PRODUCTS} />
-        </div>
-        <Link href="/catalogue" className="inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition hover:-translate-y-px hover:shadow-md">
-          Voir tout le catalogue
-        </Link>
-      </section>
+      <ClothingRailHero
+        items={RAIL_ITEMS}
+        hanger="none"
+        autoplay
+        eyebrow={`Nouvelle saison · ${PRODUCTS.length} pièces sur le portant`}
+        heading="Un portant que vous pouvez feuilleter, directement sur la page."
+        caption="Survolez le portant, faites glisser un cintre, cliquez sur une pièce pour voir son dos."
+        labels={{ front: "Devant", back: "Dos", close: "Fermer", show: "Afficher" }}
+        className="pt-6"
+        action={
+          <Link key="cta" href="/catalogue" className="inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition hover:-translate-y-px hover:shadow-md">
+            Voir tout le catalogue
+          </Link>
+        }
+      />
 
       <section className="mx-auto mt-20 max-w-6xl px-6">
         <h2 className="text-xl font-medium tracking-tight">Les incontournables</h2>

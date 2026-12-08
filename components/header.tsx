@@ -11,6 +11,7 @@ export function Header() {
         <Link href="/" className="text-lg font-semibold tracking-tight">MAISON ATLAS</Link>
         <nav className="flex items-center gap-6 text-sm">
           <Link href="/catalogue" className="text-muted hover:text-foreground">Catalogue</Link>
+          <Link href="/essayage" className="text-muted hover:text-foreground">Essayage 3D</Link>
           <Link href="/panier" className="relative rounded-full bg-foreground px-4 py-2 font-medium text-background">
             Panier
             {count > 0 && (

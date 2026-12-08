@@ -63,6 +63,9 @@ export function ProductView({ product: p }: { product: Product }) {
           {added ? "Ajouté au panier ✓" : "Ajouter au panier"}
         </button>
         {added && <Link href="/panier" className="text-sm underline">Voir le panier</Link>}
+        <Link href={`/essayage?product=${p.id}`} className="rounded-full border border-foreground px-6 py-3.5 text-center text-sm font-medium transition hover:bg-foreground hover:text-background">
+          Essayer sur le mannequin
+        </Link>
       </div>
     </div>
   );

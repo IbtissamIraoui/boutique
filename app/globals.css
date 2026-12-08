@@ -6,6 +6,9 @@
   --color-muted: #78716c;
   --color-border: #e7e2d9;
   --color-card: #ffffff;
+  --color-card-foreground: #1c1917;
+  --color-muted-foreground: #78716c;
+  --color-ring: #a8a29e;
   --font-sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
 }
 
