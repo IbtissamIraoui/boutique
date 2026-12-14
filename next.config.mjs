@@ -1,9 +1,5 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  // Sert les photos produits depuis la même origine : le portant les utilise comme
-  // masques CSS (ombres, ombrage), ce qui exige des images same-origin ou CORS.
-  async rewrites() {
-    return [{ source: "/cdn/:path*", destination: "https://cdn.21st.dev/:path*" }];
-  },
-};
+// Les photos produits sont servies depuis public/images/products (même origine) :
+// le portant les utilise comme masques CSS (ombres, ombrage), ce qui l'exige.
+const nextConfig = {};
 export default nextConfig;

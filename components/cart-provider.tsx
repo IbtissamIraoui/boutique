@@ -16,6 +16,29 @@ type CartCtx = {
 
 const Ctx = React.createContext<CartCtx | null>(null);
 const KEY = "boutique-cart";
+const MAX_QTY = 20;
+
+/**
+ * Le panier sauvegardé vient du navigateur : il peut être ancien (produit retiré du
+ * catalogue, taille supprimée) ou modifié à la main. On ne garde que les lignes valides.
+ */
+function sanitize(data: unknown): CartLine[] {
+  if (!Array.isArray(data)) return [];
+  const out: CartLine[] = [];
+  for (const item of data) {
+    if (!item || typeof item !== "object") continue;
+    const { id, size, qty } = item as Record<string, unknown>;
+    if (typeof id !== "string" || typeof size !== "string" || typeof qty !== "number") continue;
+    const product = getProduct(id);
+    if (!product || !product.sizes.includes(size)) continue;
+    const n = Math.min(MAX_QTY, Math.floor(qty));
+    if (!(n >= 1)) continue;
+    const same = out.find((l) => l.id === id && l.size === size);
+    if (same) same.qty = Math.min(MAX_QTY, same.qty + n);
+    else out.push({ id, size, qty: n });
+  }
+  return out;
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = React.useState<CartLine[]>([]);
@@ -24,7 +47,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setLines(JSON.parse(raw));
+      if (raw) setLines(sanitize(JSON.parse(raw)));
     } catch {}
     setReady(true);
   }, []);
@@ -42,14 +65,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setLines((old) => {
         const found = old.find((l) => l.id === id && l.size === size);
         return found
-          ? old.map((l) => (l === found ? { ...l, qty: l.qty + 1 } : l))
+          ? old.map((l) => (l === found ? { ...l, qty: Math.min(MAX_QTY, l.qty + 1) } : l))
           : [...old, { id, size, qty: 1 }];
       }),
     setQty: (id, size, qty) =>
       setLines((old) =>
         qty <= 0
           ? old.filter((l) => !(l.id === id && l.size === size))
-          : old.map((l) => (l.id === id && l.size === size ? { ...l, qty } : l)),
+          : old.map((l) => (l.id === id && l.size === size ? { ...l, qty: Math.min(MAX_QTY, qty) } : l)),
       ),
     clear: () => setLines([]),
   }), [lines]);

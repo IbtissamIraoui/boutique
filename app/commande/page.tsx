@@ -3,14 +3,14 @@
 import Link from "next/link";
 import * as React from "react";
 import { useCart } from "@/components/cart-provider";
-import { formatPrice, getProduct } from "@/lib/products";
+import { formatPrice, getProduct, shippingFor } from "@/lib/products";
 
 const input = "w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm outline-none focus:border-foreground";
 
 export default function CheckoutPage() {
   const { lines, total, clear } = useCart();
   const [done, setDone] = React.useState<string | null>(null);
-  const shipping = total >= 800 ? 0 : 40;
+  const shipping = shippingFor(total);
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
