@@ -13,7 +13,7 @@ npm run dev   # http://localhost:3000
 - `app/` — pages : accueil, catalogue, fiche produit, panier, commande
 
 ## À faire ensuite
-- Remplacer les images de démo par vos photos (fond transparent, format portrait 200×310 idéal pour le portant).
+- Remplacer les images de démo par vos photos (fond transparent, format portrait 200×310 idéal pour le portant). Elles sont dans `public/images/products/`, nommées `<id>-face.webp`, `<id>-dos.webp` et `<id>-profil.webp` : remplacez un fichier en gardant le même nom.
 - Brancher la commande à un backend (voir le `TODO` dans `app/commande/page.tsx`) et éventuellement un paiement par carte.
 
 ## Essayage 3D (`/essayage`)
