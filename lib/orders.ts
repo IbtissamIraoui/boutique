@@ -2,7 +2,10 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { type OrderStatus } from "@/lib/order-status";
 import { getProduct, MAX_QTY, shippingFor } from "@/lib/products";
+
+export { isOrderStatus, ORDER_STATUSES, type OrderStatus } from "@/lib/order-status";
 
 const MAX_LINES = 50;
 
@@ -28,7 +31,8 @@ export type Customer = {
 export type Order = {
   reference: string;
   createdAt: string;
-  status: "nouvelle";
+  status: OrderStatus;
+  updatedAt?: string;
   payment: "livraison";
   customer: Customer;
   lines: OrderLine[];
@@ -99,8 +103,8 @@ export function validateOrder(body: unknown): ValidationResult {
 
 // --- Stockage -------------------------------------------------------------
 // Fichier JSON local, suffisant pour démarrer sur un serveur classique.
-// Sur un hébergement sans disque persistant (Vercel…), remplacez ces deux
-// fonctions par une base de données : le reste du code ne change pas.
+// Sur un hébergement sans disque persistant (Vercel…), remplacez readOrders
+// et saveOrders par une base de données : le reste du code ne change pas.
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "commandes.json");
@@ -115,14 +119,19 @@ export async function readOrders(): Promise<Order[]> {
   }
 }
 
-async function appendOrder(order: Order) {
+async function saveOrders(orders: Order[]) {
   await mkdir(DATA_DIR, { recursive: true });
-  const orders = await readOrders();
-  orders.push(order);
   // Écriture dans un fichier temporaire puis renommage : le fichier n'est jamais à moitié écrit.
   const tmp = `${FILE}.tmp`;
   await writeFile(tmp, JSON.stringify(orders, null, 2), "utf-8");
   await rename(tmp, FILE);
+}
+
+/** Les écritures passent une par une pour que deux modifications simultanées ne s'écrasent pas. */
+function serialized<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task);
+  queue = run.catch(() => {});
+  return run;
 }
 
 function newReference(now: Date) {
@@ -145,9 +154,19 @@ export async function createOrder(customer: Customer, lines: OrderLine[]): Promi
     shipping,
     total: subtotal + shipping,
   };
-  // Les écritures passent une par une pour que deux commandes simultanées ne s'écrasent pas.
-  const run = queue.then(() => appendOrder(order));
-  queue = run.catch(() => {});
-  await run;
+  await serialized(async () => saveOrders([...(await readOrders()), order]));
   return order;
+}
+
+/** Change le statut d'une commande. Renvoie null si la référence est inconnue. */
+export function updateOrderStatus(reference: string, status: OrderStatus): Promise<Order | null> {
+  return serialized(async () => {
+    const orders = await readOrders();
+    const order = orders.find((o) => o.reference === reference);
+    if (!order) return null;
+    order.status = status;
+    order.updatedAt = new Date().toISOString();
+    await saveOrders(orders);
+    return order;
+  });
 }

@@ -25,7 +25,19 @@ calcule la livraison puis enregistre la commande dans **`data/commandes.json`** 
 
 - Ce fichier contient des données clients : il est exclu de git (`.gitignore`). Sauvegardez-le.
 - Il convient à un serveur classique (`npm run build && npm start`). Sur un hébergement sans disque
-  persistant (Vercel…), remplacez `readOrders` et `appendOrder` dans `lib/orders.ts` par une base de données.
+  persistant (Vercel…), remplacez `readOrders` et `saveOrders` dans `lib/orders.ts` par une base de données.
+
+## Espace admin (`/admin/commandes`)
+
+Liste des commandes (les plus récentes en premier), filtres par statut, liens appel / WhatsApp,
+et changement de statut : Nouvelle → Confirmée → Expédiée → Livrée (ou Annulée).
+
+1. Copiez `.env.example` en `.env.local` et choisissez un mot de passe dans `ADMIN_PASSWORD` (8 caractères minimum).
+2. Relancez le serveur, ouvrez `/admin` : le navigateur demande un identifiant (n'importe lequel) et ce mot de passe.
+
+Sans `ADMIN_PASSWORD`, l'espace admin est désactivé. La protection est faite par `proxy.ts` et revérifiée
+dans la page et dans l'API (`lib/admin-auth.ts`). En production, servez le site en **HTTPS** : sinon le mot de passe
+circule en clair.
 
 ## Essayage 3D (`/essayage`)
 

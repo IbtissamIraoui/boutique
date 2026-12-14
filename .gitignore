@@ -19,3 +19,4 @@ out/
 
 # commandes clients (données personnelles)
 data/
+!.env.example
