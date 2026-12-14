@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { getProduct } from "@/lib/products";
+import { getProduct, MAX_QTY } from "@/lib/products";
 
 export type CartLine = { id: string; size: string; qty: number };
 
@@ -16,7 +16,6 @@ type CartCtx = {
 
 const Ctx = React.createContext<CartCtx | null>(null);
 const KEY = "boutique-cart";
-const MAX_QTY = 20;
 
 /**
  * Le panier sauvegardé vient du navigateur : il peut être ancien (produit retiré du

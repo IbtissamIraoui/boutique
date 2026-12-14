@@ -10,11 +10,22 @@ npm run dev   # http://localhost:3000
 - `lib/products.ts` — vos produits (nom, prix en MAD, images). **Modifiez-les ici.**
 - `components/ui/product-rail.tsx` — portant interactif de la page d'accueil
 - `components/cart-provider.tsx` — panier (sauvegardé dans le navigateur)
+- `lib/orders.ts` + `app/api/commande/route.ts` — validation et enregistrement des commandes
 - `app/` — pages : accueil, catalogue, fiche produit, panier, commande
 
 ## À faire ensuite
 - Remplacer les images de démo par vos photos (fond transparent, format portrait 200×310 idéal pour le portant). Elles sont dans `public/images/products/`, nommées `<id>-face.webp`, `<id>-dos.webp` et `<id>-profil.webp` : remplacez un fichier en gardant le même nom.
-- Brancher la commande à un backend (voir le `TODO` dans `app/commande/page.tsx`) et éventuellement un paiement par carte.
+- Ajouter un paiement par carte (CMI, Stripe…).
+
+## Commandes
+
+Le formulaire `/commande` envoie la commande à `POST /api/commande`. Le serveur vérifie les champs
+(téléphone marocain, e-mail, code postal), relit les prix dans `lib/products.ts` (ceux du navigateur sont ignorés),
+calcule la livraison puis enregistre la commande dans **`data/commandes.json`** avec une référence `CMD-AAAAMMJJ-XXXXXX`.
+
+- Ce fichier contient des données clients : il est exclu de git (`.gitignore`). Sauvegardez-le.
+- Il convient à un serveur classique (`npm run build && npm start`). Sur un hébergement sans disque
+  persistant (Vercel…), remplacez `readOrders` et `appendOrder` dans `lib/orders.ts` par une base de données.
 
 ## Essayage 3D (`/essayage`)
 

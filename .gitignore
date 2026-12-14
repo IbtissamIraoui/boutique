@@ -16,3 +16,6 @@ out/
 # local tooling
 .claude/
 .github/modernize/
+
+# commandes clients (données personnelles)
+data/
