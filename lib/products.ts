@@ -99,3 +99,6 @@ export const formatPrice = (n: number) =>
 export const FREE_SHIPPING_FROM = 800;
 export const SHIPPING_FEE = 40;
 export const shippingFor = (subtotal: number) => (subtotal >= FREE_SHIPPING_FROM ? 0 : SHIPPING_FEE);
+
+/** Quantité maximale d'un même article (même taille) par commande. */
+export const MAX_QTY = 20;
