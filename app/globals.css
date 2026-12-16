@@ -9,7 +9,8 @@
   --color-card-foreground: #1c1917;
   --color-muted-foreground: #78716c;
   --color-ring: #a8a29e;
-  --font-sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
 }
 
 body {

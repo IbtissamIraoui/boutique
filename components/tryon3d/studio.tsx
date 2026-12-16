@@ -183,6 +183,8 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
             garment={p.garment}
             productKey={p.id}
             color={p.color}
+            image={p.image}
+            kind={p.kind}
             yaw={yaw}
             autoRotate={autoRotate}
             reduced={reduced}

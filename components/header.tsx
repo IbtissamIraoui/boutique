@@ -1,22 +1,50 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCart } from "@/components/cart-provider";
 
-export function Header() {
+const NAV = [
+  { href: "/catalogue", label: "Collection" },
+  { href: "/essayage", label: "Cabine 3D" },
+];
+
+export function Header({ user }: { user: { name: string } | null }) {
   const { count } = useCart();
+  const path = usePathname();
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+      <div className="bg-foreground py-1.5 text-center text-[11px] tracking-[0.18em] text-background/80 uppercase">
+        Livraison offerte dès 800 MAD · Paiement à la livraison partout au Maroc
+      </div>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <Link href="/" className="text-lg font-semibold tracking-tight">MAISON ATLAS</Link>
-        <nav className="flex items-center gap-6 text-sm">
-          <Link href="/catalogue" className="text-muted hover:text-foreground">Catalogue</Link>
-          <Link href="/essayage" className="text-muted hover:text-foreground">Essayage 3D</Link>
-          <Link href="/panier" className="relative rounded-full bg-foreground px-4 py-2 font-medium text-background">
+        <Link href="/" className="font-serif text-xl tracking-[0.14em]">MAISON ATLAS</Link>
+        <nav className="flex items-center gap-1 text-sm sm:gap-2">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              className={`hidden rounded-full px-3 py-2 transition sm:block ${path.startsWith(n.href) ? "text-foreground" : "text-muted hover:text-foreground"}`}
+            >
+              {n.label}
+            </Link>
+          ))}
+          <Link
+            href={user ? "/compte" : "/connexion"}
+            className="rounded-full px-3 py-2 text-muted transition hover:text-foreground"
+            aria-label={user ? "Mon compte" : "Se connecter"}
+          >
+            <span className="inline-flex items-center gap-2">
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" strokeLinecap="round" />
+              </svg>
+              <span className="hidden md:inline">{user ? user.name.split(" ")[0] : "Connexion"}</span>
+            </span>
+          </Link>
+          <Link href="/panier" className="ml-1 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 font-medium text-background transition hover:opacity-90">
             Panier
-            {count > 0 && (
-              <span className="ml-2 rounded-full bg-background px-1.5 py-0.5 text-xs text-foreground">{count}</span>
-            )}
+            <span className="min-w-5 rounded-full bg-background px-1.5 py-0.5 text-center text-xs tabular-nums text-foreground">{count}</span>
           </Link>
         </nav>
       </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import { formatPrice, getProduct } from "@/lib/products";
+import { shippingFor } from "@/lib/pricing";
 
 export default function CartPage() {
   const { lines, total, setQty } = useCart();
@@ -55,8 +56,8 @@ export default function CartPage() {
         <h2 className="text-lg font-medium">Récapitulatif</h2>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between"><dt className="text-muted">Sous-total</dt><dd>{formatPrice(total)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted">Livraison</dt><dd>{total >= 800 ? "Offerte" : formatPrice(40)}</dd></div>
-          <div className="flex justify-between border-t border-border pt-3 text-base font-medium"><dt>Total</dt><dd>{formatPrice(total + (total >= 800 ? 0 : 40))}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">Livraison</dt><dd>{shippingFor(total) === 0 ? "Offerte" : formatPrice(shippingFor(total))}</dd></div>
+          <div className="flex justify-between border-t border-border pt-3 text-base font-medium"><dt>Total</dt><dd>{formatPrice(total + shippingFor(total))}</dd></div>
         </dl>
         <Link href="/commande" className="mt-6 block rounded-full bg-foreground py-3 text-center text-sm font-medium text-background">Passer la commande</Link>
         <p className="mt-3 text-center text-xs text-muted">Livraison offerte dès 800 MAD</p>

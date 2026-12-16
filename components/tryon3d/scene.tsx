@@ -3,10 +3,10 @@
 import * as React from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, useGLTF, useProgress } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, useProgress } from "@react-three/drei";
 import type { GarmentType } from "@/lib/tryon3d/body-config";
-import { ALL_MODEL_URLS, type Gender } from "@/lib/tryon3d/avatar-assets";
-import { Outfit, Person } from "./avatar";
+import { GENDERS, type Gender } from "@/lib/tryon3d/avatar-assets";
+import { Avatar, preloadAvatar } from "./avatar";
 
 /** Orientation de la personne, partagée avec les boutons Face / Profil / Dos et le clavier. */
 export type Yaw = { target: number; current: number };
@@ -17,6 +17,9 @@ export interface TryOnSceneProps {
   /** Identifiant du produit : un changement déclenche le balayage lumineux. */
   productKey: string;
   color: string;
+  /** Photo de face du produit (logo, détails). */
+  image?: string;
+  kind?: "tee" | "knit" | "hoodie" | "shirt";
   yaw: React.RefObject<Yaw>;
   autoRotate: boolean;
   reduced: boolean;
@@ -75,14 +78,14 @@ function FitCamera() {
 
 let preloaded = false;
 
-export default function TryOnScene({ gender, garment, productKey, color, yaw, autoRotate, reduced, onInteract, onError }: TryOnSceneProps) {
+export default function TryOnScene({ gender, garment, color, image, kind, yaw, autoRotate, reduced, onInteract, onError }: TryOnSceneProps) {
   const drag = React.useRef<{ id: number; x: number } | null>(null);
 
   // Les autres modèles se chargent en arrière-plan pour que les changements soient instantanés.
   React.useEffect(() => {
     if (preloaded) return;
     preloaded = true;
-    const t = window.setTimeout(() => ALL_MODEL_URLS.forEach((u) => useGLTF.preload(u)), 1500);
+    const t = window.setTimeout(() => GENDERS.forEach(preloadAvatar), 1500);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -128,8 +131,7 @@ export default function TryOnScene({ gender, garment, productKey, color, yaw, au
         <directionalLight position={[-3, 2, -2]} intensity={0.5} color="#ffc89a" />
         <React.Suspense fallback={null}>
           <Turntable yaw={yaw} autoRotate={autoRotate} reduced={reduced}>
-            <Person gender={gender} />
-            <Outfit gender={gender} garment={garment} color={color} productKey={productKey} reduced={reduced} />
+            <Avatar gender={gender} garment={garment} color={color} image={image} kind={kind} />
           </Turntable>
         </React.Suspense>
         <FitCamera />

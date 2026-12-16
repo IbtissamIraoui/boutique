@@ -16,3 +16,10 @@ out/
 # local tooling
 .claude/
 .github/modernize/
+
+!.env.example
+
+# prisma
+prisma/dev.db
+coverage/
+reports/

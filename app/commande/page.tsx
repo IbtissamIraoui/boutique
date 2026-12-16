@@ -4,21 +4,41 @@ import Link from "next/link";
 import * as React from "react";
 import { useCart } from "@/components/cart-provider";
 import { formatPrice, getProduct } from "@/lib/products";
+import { shippingFor } from "@/lib/pricing";
 
 const input = "w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm outline-none focus:border-foreground";
 
 export default function CheckoutPage() {
   const { lines, total, clear } = useCart();
   const [done, setDone] = React.useState<string | null>(null);
-  const shipping = total >= 800 ? 0 : 40;
+  const [error, setError] = React.useState<string | null>(null);
+  const [pending, setPending] = React.useState(false);
+  const shipping = shippingFor(total);
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // TODO : envoyer la commande à votre backend / base de données / email.
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    console.log("Commande", { client: data, lines, total: total + shipping });
-    setDone(`CMD-${Date.now().toString().slice(-6)}`);
-    clear();
+    setError(null);
+    setPending(true);
+    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: f.prenom, lastName: f.nom, phone: f.tel, address: f.adresse, city: f.ville, postalCode: f.cp,
+          items: lines.map((l) => ({ id: l.id, size: l.size, qty: l.qty })),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { window.location.href = "/connexion?next=/commande"; return; }
+      if (!res.ok) { setError(data.error ?? "La commande n'a pas pu être enregistrée."); return; }
+      setDone(data.order.reference);
+      clear();
+    } catch {
+      setError("Serveur injoignable, réessayez.");
+    } finally {
+      setPending(false);
+    }
   };
 
   if (done) {
@@ -26,7 +46,10 @@ export default function CheckoutPage() {
       <div className="mx-auto max-w-xl px-6 py-24 text-center">
         <h1 className="text-2xl font-medium">Merci pour votre commande !</h1>
         <p className="mt-3 text-sm text-muted">Référence <strong>{done}</strong>. Nous vous appellerons pour confirmer la livraison. Paiement à la réception.</p>
-        <Link href="/" className="mt-6 inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">Retour à l'accueil</Link>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link href="/compte" className="inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">Suivre ma commande</Link>
+          <Link href="/" className="inline-block rounded-full border border-border px-6 py-3 text-sm font-medium">Retour à l'accueil</Link>
+        </div>
       </div>
     );
   }
@@ -49,8 +72,7 @@ export default function CheckoutPage() {
           <label className="text-sm">Nom<input name="nom" required autoComplete="family-name" className={input} /></label>
         </div>
         <label className="block text-sm">Téléphone<input name="tel" type="tel" required autoComplete="tel" placeholder="06 12 34 56 78" className={input} /></label>
-        <label className="block text-sm">E-mail (optionnel)<input name="email" type="email" autoComplete="email" className={input} /></label>
-        <label className="block text-sm">Adresse de livraison<input name="adresse" required autoComplete="street-address" className={input} /></label>
+                <label className="block text-sm">Adresse de livraison<input name="adresse" required autoComplete="street-address" className={input} /></label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">Ville<input name="ville" required autoComplete="address-level2" className={input} /></label>
           <label className="text-sm">Code postal<input name="cp" autoComplete="postal-code" className={input} /></label>
@@ -60,7 +82,8 @@ export default function CheckoutPage() {
           <label className="flex items-center gap-2"><input type="radio" name="paiement" defaultChecked /> Paiement à la livraison</label>
           <p className="mt-2 text-xs text-muted">Le paiement par carte (Stripe, CMI…) pourra être branché plus tard.</p>
         </fieldset>
-        <button type="submit" className="w-full rounded-full bg-foreground py-3.5 text-sm font-medium text-background">Confirmer la commande · {formatPrice(total + shipping)}</button>
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        <button type="submit" disabled={pending} className="w-full rounded-full bg-foreground py-3.5 text-sm font-medium text-background disabled:opacity-60">{pending ? "Envoi…" : `Confirmer la commande · ${formatPrice(total + shipping)}`}</button>
       </form>
 
       <aside className="h-fit rounded-2xl border border-border bg-card p-6 text-sm">
