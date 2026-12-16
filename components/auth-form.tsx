@@ -103,7 +103,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#f7ecdc,transparent_60%),radial-gradient(ellipse_at_80%_90%,#d4b892,transparent_55%)]" />
         <p className="absolute left-10 top-10 text-xs uppercase tracking-[0.3em] text-stone-600">Maison Atlas</p>
         <p className="absolute bottom-10 left-10 right-10 font-serif text-4xl leading-tight text-stone-800">
-          Des essentiels bien coupés, à essayer avant d'acheter.
+          Des essentiels bien coupés, à essayer avant d’acheter.
         </p>
       </div>
       <div className="mx-auto w-full max-w-sm">

@@ -17,6 +17,7 @@ npm run dev                   # http://localhost:3000
 | `npm test` | tests unitaires et API (Vitest, rapport JUnit dans `reports/`) |
 | `npm run test:coverage` | couverture (`coverage/lcov.info`, pour SonarQube) |
 | `npm run typecheck` | vérification TypeScript |
+| `npm run lint` | analyse ESLint (règles Next.js + TypeScript) |
 | `npm run build` | build de production |
 | `npm run db:deploy` | applique les migrations (production / CI) |
 

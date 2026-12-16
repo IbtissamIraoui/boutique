@@ -48,7 +48,7 @@ export default function CheckoutPage() {
         <p className="mt-3 text-sm text-muted">Référence <strong>{done}</strong>. Nous vous appellerons pour confirmer la livraison. Paiement à la réception.</p>
         <div className="mt-6 flex justify-center gap-3">
           <Link href="/compte" className="inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">Suivre ma commande</Link>
-          <Link href="/" className="inline-block rounded-full border border-border px-6 py-3 text-sm font-medium">Retour à l'accueil</Link>
+          <Link href="/" className="inline-block rounded-full border border-border px-6 py-3 text-sm font-medium">Retour à l’accueil</Link>
         </div>
       </div>
     );

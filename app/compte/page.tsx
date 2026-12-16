@@ -43,7 +43,7 @@ export default async function AccountPage() {
       <h2 className="mt-10 text-lg font-medium">Mes commandes</h2>
       {orders.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-          <p className="text-sm text-muted">Vous n'avez pas encore passé de commande.</p>
+          <p className="text-sm text-muted">Vous n’avez pas encore passé de commande.</p>
           <Link href="/catalogue" className="mt-5 inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">
             Découvrir la collection
           </Link>
