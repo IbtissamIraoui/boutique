@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import * as React from "react";
 import { useCart } from "@/components/cart-provider";
-import { formatPrice, getProduct, PRODUCTS, type Product } from "@/lib/products";
+import { defaultSize, DEPARTMENTS, departmentOf, formatPrice, getProduct, PRODUCTS, slotOf, TRY_ON_PRODUCTS, type Product, type Slot } from "@/lib/products";
 import type { Gender } from "@/lib/tryon3d/avatar-assets";
 import { CartDrawer } from "./cart-drawer";
 import type { Yaw } from "./scene";
@@ -39,8 +39,24 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-const CATEGORIES = ["Tout", "T-shirts", "Chemises", "Mailles", "Sweats"] as const;
+/** Filtres de la cabine : tous les articles ou un rayon. */
+const CATEGORIES = ["Tout", ...DEPARTMENTS.map((d) => d.label)] as const;
 type Category = (typeof CATEGORIES)[number];
+const inCategory = (c: Category) => (c === "Tout" ? PRODUCTS : PRODUCTS.filter((x) => departmentOf(x.category).label === c));
+
+/** Tenue portée : un haut toujours, le reste facultatif. */
+type Outfit = { top: string } & Partial<Record<Exclude<Slot, "top">, string>>;
+const SLOT_LABEL: Record<Slot, string> = { top: "Haut", bottom: "Pantalon", cap: "Casquette", shoes: "Chaussures" };
+const SLOT_ORDER: Slot[] = ["cap", "top", "bottom", "shoes"];
+const SLOT_OF_DEPT: Record<string, Slot> = { hauts: "top", pantalons: "bottom", casquettes: "cap", chaussures: "shoes" };
+const getTop = (id: string) => TRY_ON_PRODUCTS.find((x) => x.id === id) ?? TRY_ON_PRODUCTS[0]!;
+
+function startOutfit(id: string): Outfit {
+  const item = getProduct(id);
+  const outfit: Outfit = { top: TRY_ON_PRODUCTS[0]!.id };
+  if (item) outfit[slotOf(item)] = id;
+  return outfit;
+}
 
 const VIEWS = { face: 0, profil: Math.PI / 2, dos: Math.PI } as const;
 type View = keyof typeof VIEWS;
@@ -99,10 +115,11 @@ const at = <T,>(list: T[], i: number) => list[((i % list.length) + list.length) 
 export function TryOnStudio({ initialId }: { initialId: string }) {
   const { add, count } = useCart();
   const reduced = usePrefersReducedMotion();
-  const [id, setId] = React.useState(initialId);
+  const [id, setId] = React.useState(initialId); // article mis en avant (barre d'achat)
+  const [outfit, setOutfit] = React.useState<Outfit>(() => startOutfit(initialId));
+  const [sizes, setSizes] = React.useState<Record<string, string>>({});
   const [category, setCategory] = React.useState<Category>("Tout");
   const [gender, setGender] = React.useState<Gender>("homme");
-  const [size, setSize] = React.useState("M");
   const [view, setView] = React.useState<View | null>("face");
   const [autoRotate, setAutoRotate] = React.useState(false);
   const [drawer, setDrawer] = React.useState(false);
@@ -110,11 +127,17 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
   const [announce, setAnnounce] = React.useState("");
   const yaw = React.useRef<Yaw>({ target: 0, current: 0 });
 
-  const p = getProduct(id) ?? PRODUCTS[0]!;
-  const list = category === "Tout" ? PRODUCTS : PRODUCTS.filter((x) => x.category === category);
+  const p = getProduct(id) ?? TRY_ON_PRODUCTS[0]!;
+  const top = getTop(outfit.top);
+  const worn = (s: Slot) => (outfit[s] ? getProduct(outfit[s]!) : undefined);
+  const sizeOf = (x: Product) => sizes[x.id] ?? defaultSize(x);
+  const list = inCategory(category);
   const index = Math.max(0, list.findIndex((x) => x.id === p.id));
-  const variants = PRODUCTS.filter((x) => x.garment === p.garment);
-  const suggestion = PRODUCTS.find((x) => x.category !== p.category && x.id !== p.id);
+  // Pastilles de couleur : même coupe pour un haut, même catégorie sinon.
+  const variants = PRODUCTS.filter((x) => (slotOf(p) === "top" ? x.garment === p.garment : x.category === p.category));
+  const pieces = SLOT_ORDER.map((s) => worn(s)).filter((x): x is Product => !!x);
+  // « Complétez le look » : un article pour un emplacement encore vide.
+  const suggestion = PRODUCTS.find((x) => !outfit[slotOf(x)]);
 
   React.useEffect(() => { setWebgl(hasWebGL()); }, []);
 
@@ -122,16 +145,38 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
     const item = getProduct(next);
     if (!item) return;
     // La transition garde la tenue actuelle affichée pendant le chargement du nouveau modèle.
-    React.startTransition(() => setId(next));
-    setSize((s) => (item.sizes.includes(s) ? s : item.sizes[0]!));
-    setAnnounce(`${item.name}, ${formatPrice(item.price)}`);
+    React.startTransition(() => {
+      setId(next);
+      setOutfit((o) => ({ ...o, [slotOf(item)]: next }));
+    });
+    setAnnounce(`${SLOT_LABEL[slotOf(item)]} : ${item.name}, ${formatPrice(item.price)}`);
     window.history.replaceState(null, "", `/essayage?product=${next}`);
   }, []);
 
   const chooseCategory = (c: Category) => {
     setCategory(c);
-    const inCat = c === "Tout" ? PRODUCTS : PRODUCTS.filter((x) => x.category === c);
-    if (!inCat.some((x) => x.id === id) && inCat[0]) choose(inCat[0].id);
+    const inCat = inCategory(c);
+    if (inCat.some((x) => x.id === id)) return;
+    // Rayon déjà porté : on met en avant la pièce de la tenue, sinon on essaie la première.
+    const already = inCat.find((x) => outfit[slotOf(x)] === x.id);
+    if (already) setId(already.id);
+    else if (inCat[0]) choose(inCat[0].id);
+  };
+
+  /** Retire une pièce facultative de la tenue (l'avatar reprend son jean, ses chaussures, ou reste tête nue). */
+  const takeOff = (s: Exclude<Slot, "top">) => {
+    React.startTransition(() => setOutfit((o) => {
+      const next = { ...o };
+      delete next[s];
+      return next;
+    }));
+    if (outfit[s] === id) setId(outfit.top);
+    setAnnounce(`${SLOT_LABEL[s]} retiré`);
+  };
+
+  const addOutfit = () => {
+    for (const x of pieces) add(x.id, sizeOf(x));
+    setDrawer(true);
   };
 
   const step = (d: number) => choose(at(list, index + d).id);
@@ -180,11 +225,15 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
         <SceneBoundary fallback={fallback}>
           <TryOnScene
             gender={gender}
-            garment={p.garment}
-            productKey={p.id}
-            color={p.color}
-            image={p.image}
-            kind={p.kind}
+            garment={top.garment}
+            productKey={top.id}
+            color={top.color}
+            image={top.image}
+            kind={top.kind}
+            pants={worn("bottom")?.color}
+            shoes={worn("shoes")?.color}
+            cap={worn("cap")?.color}
+            framing={slotOf(p) === "cap" ? "head" : slotOf(p) === "shoes" ? "feet" : "full"}
             yaw={yaw}
             autoRotate={autoRotate}
             reduced={reduced}
@@ -210,6 +259,48 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
             {c}
           </button>
         ))}
+      </div>
+
+      {/* Tenue portée : colonne à droite, pour laisser la tête et les pieds visibles */}
+      <div role="group" aria-label="Ma tenue" className={`${glass} absolute right-[3%] top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-1.5 rounded-3xl p-1.5 max-md:right-2`}>
+        <span className="pt-1 text-[9px] uppercase tracking-[0.14em] text-stone-600">Tenue</span>
+        {SLOT_ORDER.map((s) => {
+          const x = worn(s);
+          return (
+            <div key={s} className="relative">
+              {x ? (
+                <button
+                  type="button"
+                  onClick={() => setId(x.id)}
+                  aria-label={`${SLOT_LABEL[s]} : ${x.name}`}
+                  title={`${SLOT_LABEL[s]} : ${x.name}`}
+                  className={`block size-11 overflow-hidden rounded-2xl bg-white transition ${x.id === p.id ? "ring-2 ring-stone-900" : "opacity-90 hover:opacity-100"}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={x.image} alt="" className="size-full object-cover" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => chooseCategory(DEPARTMENTS.find((d) => SLOT_OF_DEPT[d.id] === s)!.label)}
+                  aria-label={`Choisir ${SLOT_LABEL[s].toLowerCase()}`}
+                  title={`Ajouter : ${SLOT_LABEL[s].toLowerCase()}`}
+                  className="grid size-11 place-items-center rounded-2xl border border-dashed border-stone-500/50 text-[9px] leading-tight text-stone-600 hover:bg-white/50"
+                >
+                  + {SLOT_LABEL[s]}
+                </button>
+              )}
+              {x && s !== "top" && (
+                <button type="button" onClick={() => takeOff(s)} aria-label={`Retirer ${x.name}`} className="absolute -right-1 -top-1 grid size-4 place-items-center rounded-full bg-stone-900 text-[10px] leading-none text-white hover:bg-stone-700">×</button>
+              )}
+            </div>
+          );
+        })}
+        {pieces.length > 1 && (
+          <button type="button" onClick={addOutfit} title={`Ajouter toute la tenue (${formatPrice(pieces.reduce((t, x) => t + x.price, 0))})`} className="mt-0.5 rounded-full bg-stone-900 px-2 py-1.5 text-[10px] font-medium leading-tight text-white hover:bg-stone-800">
+            Tout<br />ajouter
+          </button>
+        )}
       </div>
 
       {/* Menu vertical : personne et vues */}
@@ -257,7 +348,7 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
         <div className="flex items-center gap-3 pl-[10%] [&>*]:pointer-events-auto">
           {left.map((x, i) => <ProductCard key={`l-${x.id}-${i}`} p={x} size={i === 0 ? "sm" : "lg"} onClick={() => choose(x.id)} />)}
         </div>
-        <div className="flex items-center gap-3 [&>*]:pointer-events-auto">
+        <div className="flex items-center gap-3 pr-20 [&>*]:pointer-events-auto">
           {right.map((x, i) => <ProductCard key={`r-${x.id}-${i}`} p={x} size={i === 0 ? "lg" : "sm"} onClick={() => choose(x.id)} />)}
         </div>
       </div>
@@ -300,9 +391,9 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
               key={s}
               type="button"
               role="radio"
-              aria-checked={size === s}
-              onClick={() => setSize(s)}
-              className={`h-8 min-w-8 rounded-full px-2 text-xs transition ${size === s ? "bg-stone-900 text-white" : "bg-white/50 text-stone-800 hover:bg-white"}`}
+              aria-checked={sizeOf(p) === s}
+              onClick={() => setSizes((all) => ({ ...all, [p.id]: s }))}
+              className={`h-8 min-w-8 rounded-full px-2 text-xs transition ${sizeOf(p) === s ? "bg-stone-900 text-white" : "bg-white/50 text-stone-800 hover:bg-white"}`}
             >
               {s}
             </button>
@@ -327,7 +418,7 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
 
         <button
           type="button"
-          onClick={() => { add(p.id, size); setDrawer(true); }}
+          onClick={() => { add(p.id, sizeOf(p)); setDrawer(true); }}
           className="rounded-full bg-stone-900 px-5 py-2.5 text-xs font-medium text-white transition hover:bg-stone-800"
         >
           Ajouter au panier{count > 0 ? ` · ${count}` : ""}

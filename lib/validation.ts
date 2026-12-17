@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getProduct } from "@/lib/products";
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Nom trop court").max(80),
@@ -27,9 +28,9 @@ export const orderSchema = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        size: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
+        size: z.string().trim().min(1).max(10),
         qty: z.number().int().min(1).max(20),
-      }),
+      }).refine((it) => getProduct(it.id)?.sizes.includes(it.size) ?? false, "Taille indisponible pour cet article"),
     )
     .min(1, "Panier vide")
     .max(50),

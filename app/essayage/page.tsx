@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { TryOnStudio } from "@/components/tryon3d/studio";
-import { getProduct, PRODUCTS } from "@/lib/products";
+import { getProduct, TRY_ON_PRODUCTS } from "@/lib/products";
 
 export const metadata: Metadata = {
   title: "Essayage 3D — Maison Atlas",
@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 
 export default async function EssayagePage({ searchParams }: { searchParams: Promise<{ product?: string; id?: string }> }) {
   const { product, id } = await searchParams;
-  const initial = getProduct(product ?? id ?? "")?.id ?? PRODUCTS[0]!.id;
+  const wanted = product ?? id ?? "";
+  const initial = getProduct(wanted)?.id ?? TRY_ON_PRODUCTS[0]!.id;
   return <TryOnStudio initialId={initial} />;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hexToRgb, kindFromMaskValue, prepareGarment, recolor } from "@/lib/tryon3d/recolor";
+import { hexToRgb, kindFromMaskValue, legKindFromMaskValue, prepareGarment, prepareLegs, recolor, recolorLegs } from "@/lib/tryon3d/recolor";
 
 /** Texture de 3 pixels : peau (autre), tissu clair, tissu sombre (un pli). */
 const color = new Uint8ClampedArray([
@@ -34,5 +34,31 @@ describe("recolor", () => {
 
   it("refuse une texture et un masque de tailles différentes", () => {
     expect(() => prepareGarment(color, new Uint8ClampedArray(4))).toThrow();
+  });
+});
+
+describe("recolorLegs", () => {
+  // 3 pixels : peau, pantalon (jean), chaussure.
+  const legColor = new Uint8ClampedArray([210, 160, 125, 255, 40, 60, 90, 255, 200, 200, 200, 255]);
+  const legMask = new Uint8ClampedArray([0, 0, 0, 255, 85, 85, 85, 255, 170, 170, 170, 255]);
+
+  it("lit le masque des jambes (0 autre, 85 pantalon, 170 chaussures)", () => {
+    expect([legKindFromMaskValue(0), legKindFromMaskValue(85), legKindFromMaskValue(170)]).toEqual([0, 1, 2]);
+  });
+
+  it("recolore seulement les zones demandées", () => {
+    const out = legColor.slice();
+    recolorLegs(prepareLegs(legColor, legMask), out, "#c8b48e");
+    expect(Array.from(out.slice(0, 4))).toEqual([210, 160, 125, 255]); // peau intacte
+    expect(Array.from(out.slice(8, 12))).toEqual([200, 200, 200, 255]); // chaussures intactes
+    const [r, g, b] = out.slice(4, 7);
+    expect(r).toBeGreaterThan(b); // le jean bleu devient sable
+    expect(g).toBeGreaterThan(b);
+  });
+
+  it("ne change rien sans article", () => {
+    const out = legColor.slice();
+    recolorLegs(prepareLegs(legColor, legMask), out);
+    expect(Array.from(out)).toEqual(Array.from(legColor));
   });
 });

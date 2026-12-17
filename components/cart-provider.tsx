@@ -7,6 +7,8 @@ export type CartLine = { id: string; size: string; qty: number };
 
 type CartCtx = {
   lines: CartLine[];
+  /** Faux tant que le panier enregistré dans le navigateur n'a pas été relu. */
+  ready: boolean;
   count: number;
   total: number;
   add: (id: string, size: string) => void;
@@ -36,6 +38,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const value = React.useMemo<CartCtx>(() => ({
     lines,
+    ready,
     count: lines.reduce((s, l) => s + l.qty, 0),
     total: lines.reduce((s, l) => s + (getProduct(l.id)?.price ?? 0) * l.qty, 0),
     add: (id, size) =>
@@ -52,7 +55,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           : old.map((l) => (l.id === id && l.size === size ? { ...l, qty } : l)),
       ),
     clear: () => setLines([]),
-  }), [lines]);
+  }), [lines, ready]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

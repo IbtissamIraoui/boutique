@@ -71,3 +71,60 @@ export function recolor(mask: GarmentMask, hex: string, out: Uint8ClampedArray) 
     out[p + 3] = 255;
   }
 }
+
+/* ---------- Pantalon et chaussures ---------- */
+
+/**
+ * Jambes de l'avatar : un second masque (scripts/avatar/build_leg_masks.py) marque le pantalon (85)
+ * et les chaussures (170) peints dans la même texture. Sans article choisi, ils gardent leur aspect d'origine.
+ */
+export const LegKind = { Other: 0, Pants: 1, Shoes: 2 } as const;
+export type LegKind = (typeof LegKind)[keyof typeof LegKind];
+
+export type LegsMask = { kind: Uint8Array; lum: Float32Array; meanPants: number; meanShoes: number };
+
+export const legKindFromMaskValue = (v: number): LegKind => (v > 127 ? LegKind.Shoes : v > 42 ? LegKind.Pants : LegKind.Other);
+
+export function prepareLegs(color: Uint8ClampedArray, mask: Uint8ClampedArray): LegsMask {
+  const n = color.length / 4;
+  if (mask.length !== color.length) throw new Error("Texture et masque de tailles différentes");
+  const kind = new Uint8Array(n);
+  const lum = new Float32Array(n);
+  let sumP = 0, cntP = 0, sumS = 0, cntS = 0;
+  for (let i = 0; i < n; i++) {
+    const k = legKindFromMaskValue(mask[i * 4]);
+    if (k === LegKind.Other) continue;
+    const l = luminance(color[i * 4], color[i * 4 + 1], color[i * 4 + 2]);
+    kind[i] = k;
+    lum[i] = l;
+    if (k === LegKind.Pants) { sumP += l; cntP++; } else { sumS += l; cntS++; }
+  }
+  return { kind, lum, meanPants: cntP ? sumP / cntP : 80, meanShoes: cntS ? sumS / cntS : 120 };
+}
+
+/**
+ * Recolore pantalon et/ou chaussures dans `out` (déjà rempli par `recolor`).
+ * Une couleur absente laisse la zone telle quelle.
+ */
+export function recolorLegs(legs: LegsMask, out: Uint8ClampedArray, pants?: string, shoes?: string) {
+  if (!pants && !shoes) return;
+  const P = pants ? hexToRgb(pants) : null;
+  const S = shoes ? hexToRgb(shoes) : null;
+  // Le denim d'origine est très marqué (délavages, moustaches) : on garde les plis mais on resserre
+  // le contraste autour de la teinte moyenne, d'autant plus que la couleur est claire.
+  const contrast = (c: [number, number, number] | null, light: number, dark: number) => (c && luminance(...c) > 170 ? light : dark);
+  const kp = contrast(P, 0.35, 0.6);
+  const ks = contrast(S, 0.45, 0.8);
+  for (let i = 0, n = legs.kind.length; i < n; i++) {
+    const k = legs.kind[i];
+    if (k === LegKind.Other) continue;
+    const c = k === LegKind.Pants ? P : S;
+    if (!c) continue;
+    const raw = legs.lum[i] / (k === LegKind.Pants ? legs.meanPants : legs.meanShoes);
+    const ratio = Math.max(0.15, 1 + (Math.min(raw, 3) - 1) * (k === LegKind.Pants ? kp : ks));
+    const p = i * 4;
+    out[p] = Math.min(255, c[0] * ratio);
+    out[p + 1] = Math.min(255, c[1] * ratio);
+    out[p + 2] = Math.min(255, c[2] * ratio);
+  }
+}

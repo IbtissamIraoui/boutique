@@ -1,15 +1,19 @@
 import Link from "next/link";
-import { formatPrice, type Product } from "@/lib/products";
+import { formatPrice, isPhoto, type Product } from "@/lib/products";
 
 export function ProductCard({ product: p }: { product: Product }) {
+  // Les vraies photos remplissent le cadre ; les détourages restent entiers avec une marge.
+  const fit = isPhoto(p) ? "object-cover" : "object-contain p-4";
   return (
     <div className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition hover:shadow-md">
       <Link href={`/produit/${p.id}`} className="block">
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-background">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.image} alt={p.name} className="absolute inset-0 h-full w-full object-contain p-4 transition-opacity duration-300 group-hover:opacity-0" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.backImage} alt="" className="absolute inset-0 h-full w-full object-contain p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          <img style={{ objectPosition: p.focus }} src={p.image} alt={p.name} loading="lazy" className={`absolute inset-0 h-full w-full ${fit} transition duration-300 ${p.backImage ? "group-hover:opacity-0" : "group-hover:scale-105"}`} />
+          {p.backImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img style={{ objectPosition: p.focus }} src={p.backImage} alt="" loading="lazy" className={`absolute inset-0 h-full w-full ${fit} opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
+          )}
         </div>
         <div className="mt-3 flex items-start justify-between gap-3">
           <div>

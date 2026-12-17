@@ -42,6 +42,17 @@ describe("orderSchema", () => {
   it("refuse un panier vide", () => expect(orderSchema.safeParse({ ...order, items: [] }).success).toBe(false));
   it("refuse une taille inconnue", () =>
     expect(orderSchema.safeParse({ ...order, items: [{ id: "x", size: "XXXL", qty: 1 }] }).success).toBe(false));
+
+  it("accepte les pointures, tailles de pantalon et la taille unique du catalogue", () => {
+    for (const it of [{ id: "jean-brut", size: "42" }, { id: "derby-cognac", size: "43" }, { id: "casquette-trucker", size: "Unique" }]) {
+      expect(orderSchema.safeParse({ ...order, items: [{ ...it, qty: 1 }] }).success).toBe(true);
+    }
+  });
+
+  it("refuse une taille qui n'existe pas pour l'article", () => {
+    expect(orderSchema.safeParse({ ...order, items: [{ id: "tee-bone", size: "42", qty: 1 }] }).success).toBe(false);
+    expect(orderSchema.safeParse({ ...order, items: [{ id: "sneaker-blanc", size: "M", qty: 1 }] }).success).toBe(false);
+  });
   it("refuse une quantité négative", () =>
     expect(orderSchema.safeParse({ ...order, items: [{ id: "x", size: "M", qty: -1 }] }).success).toBe(false));
   it("refuse un téléphone invalide", () => expect(orderSchema.safeParse({ ...order, phone: "abc" }).success).toBe(false));

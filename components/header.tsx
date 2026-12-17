@@ -9,6 +9,13 @@ const NAV = [
   { href: "/essayage", label: "Cabine 3D" },
 ];
 
+const RAYONS = [
+  { id: "hauts", label: "Hauts" },
+  { id: "pantalons", label: "Pantalons" },
+  { id: "casquettes", label: "Casquettes" },
+  { id: "chaussures", label: "Chaussures" },
+];
+
 export function Header({ user }: { user: { name: string } | null }) {
   const { count } = useCart();
   const path = usePathname();
@@ -48,6 +55,13 @@ export function Header({ user }: { user: { name: string } | null }) {
           </Link>
         </nav>
       </div>
+      <nav aria-label="Rayons" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 text-sm sm:px-6">
+        {RAYONS.map((r) => (
+          <Link key={r.id} href={`/catalogue?rayon=${r.id}`} className="shrink-0 rounded-full px-3 py-1 text-muted transition hover:bg-card hover:text-foreground">
+            {r.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

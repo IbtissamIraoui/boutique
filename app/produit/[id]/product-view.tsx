@@ -3,11 +3,14 @@
 import Link from "next/link";
 import * as React from "react";
 import { useCart } from "@/components/cart-provider";
-import { formatPrice, type Product } from "@/lib/products";
+import { departmentOf, formatPrice, isPhoto, sizeLabel, viewLabels, type Product } from "@/lib/products";
 
 export function ProductView({ product: p }: { product: Product }) {
   const { add } = useCart();
-  const [size, setSize] = React.useState<string | null>(null);
+  // Taille unique (casquettes) : déjà choisie.
+  const [size, setSize] = React.useState<string | null>(p.sizes.length === 1 ? p.sizes[0]! : null);
+  const [frontLabel, backLabel] = viewLabels(p);
+  const dept = departmentOf(p.category);
   const [face, setFace] = React.useState<"front" | "back">("front");
   const [added, setAdded] = React.useState(false);
   const [error, setError] = React.useState(false);
@@ -22,21 +25,23 @@ export function ProductView({ product: p }: { product: Product }) {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 md:grid-cols-2">
       <div>
-        <div className="relative aspect-[4/5] rounded-2xl border border-border bg-card">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={face === "front" ? p.image : p.backImage} alt={`${p.name} — ${face === "front" ? "face" : "dos"}`} className="absolute inset-0 h-full w-full object-contain p-6" />
+          <img style={{ objectPosition: p.focus }} src={face === "back" && p.backImage ? p.backImage : p.image} alt={`${p.name} — ${(face === "front" ? frontLabel : backLabel).toLowerCase()}`} className={`absolute inset-0 h-full w-full ${isPhoto(p) ? "object-cover" : "object-contain p-6"}`} />
         </div>
-        <div className="mt-4 flex justify-center gap-6 text-sm" role="group" aria-label="Face ou dos">
+        {p.backImage && (
+        <div className="mt-4 flex justify-center gap-6 text-sm" role="group" aria-label="Vue">
           {(["front", "back"] as const).map((f) => (
             <button key={f} type="button" aria-pressed={face === f} onClick={() => setFace(f)} className={`border-b pb-1 ${face === f ? "border-foreground text-foreground" : "border-transparent text-muted"}`}>
-              {f === "front" ? "Face" : "Dos"}
+              {f === "front" ? frontLabel : backLabel}
             </button>
           ))}
         </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-5">
-        <Link href="/catalogue" className="text-sm text-muted hover:text-foreground">← Retour au catalogue</Link>
+        <Link href={`/catalogue?rayon=${dept.id}`} className="text-sm text-muted hover:text-foreground">← {dept.label}</Link>
         <div>
           <p className="text-xs uppercase tracking-widest text-muted">{p.category}</p>
           <h1 className="mt-1 text-3xl font-medium tracking-tight">{p.name}</h1>
@@ -48,15 +53,15 @@ export function ProductView({ product: p }: { product: Product }) {
         </ul>
 
         <div>
-          <p className="mb-2 text-sm font-medium">Taille · <span className="font-normal text-muted">{p.colorName}</span></p>
-          <div className="flex gap-2" role="group" aria-label="Taille">
+          <p className="mb-2 text-sm font-medium">{sizeLabel(p)} · <span className="font-normal text-muted">{p.colorName}</span></p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={sizeLabel(p)}>
             {p.sizes.map((s) => (
-              <button key={s} type="button" aria-pressed={size === s} onClick={() => { setSize(s); setError(false); }} className={`h-11 w-12 rounded-lg border text-sm transition ${size === s ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground"}`}>
+              <button key={s} type="button" aria-pressed={size === s} onClick={() => { setSize(s); setError(false); }} className={`h-11 min-w-12 rounded-lg border px-3 text-sm transition ${size === s ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground"}`}>
                 {s}
               </button>
             ))}
           </div>
-          {error && <p role="alert" className="mt-2 text-sm text-red-600">Choisissez une taille.</p>}
+          {error && <p role="alert" className="mt-2 text-sm text-red-600">{p.category === "Chaussures" ? "Choisissez une pointure." : "Choisissez une taille."}</p>}
         </div>
 
         <button type="button" onClick={onAdd} className="rounded-full bg-foreground px-6 py-3.5 text-sm font-medium text-background transition hover:opacity-90">

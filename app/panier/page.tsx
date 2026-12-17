@@ -6,7 +6,9 @@ import { formatPrice, getProduct } from "@/lib/products";
 import { shippingFor } from "@/lib/pricing";
 
 export default function CartPage() {
-  const { lines, total, setQty } = useCart();
+  const { lines, ready, total, setQty } = useCart();
+
+  if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
   if (lines.length === 0) {
     return (

@@ -9,7 +9,7 @@ import { shippingFor } from "@/lib/pricing";
 const input = "w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm outline-none focus:border-foreground";
 
 export default function CheckoutPage() {
-  const { lines, total, clear } = useCart();
+  const { lines, ready, total, clear } = useCart();
   const [done, setDone] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
@@ -53,6 +53,8 @@ export default function CheckoutPage() {
       </div>
     );
   }
+
+  if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
   if (lines.length === 0) {
     return (
