@@ -20,6 +20,11 @@ export interface TryOnSceneProps {
   /** Photo de face du produit (logo, détails). */
   image?: string;
   kind?: "tee" | "knit" | "hoodie" | "shirt";
+  /** Couleurs du pantalon, des chaussures et de la casquette de la tenue (absents : tenue d'origine). */
+  pants?: string;
+  shoes?: string;
+  cap?: string;
+  framing?: Framing;
   yaw: React.RefObject<Yaw>;
   autoRotate: boolean;
   reduced: boolean;
@@ -52,33 +57,45 @@ function LoadingVeil() {
   );
 }
 
+/** Cadrage : toute la personne, ou plus près de la tête (casquette) ou des pieds (chaussures). */
+export type Framing = "full" | "head" | "feet";
+const FRAMES: Record<Framing, { y: number; h: number; w: number }> = {
+  // de sous les pieds (barre d'achat) jusqu'au-dessus de la tête, bras compris
+  full: { y: 0.78, h: 2.45, w: 0.95 },
+  head: { y: 1.6, h: 0.85, w: 0.6 },
+  feet: { y: 0.12, h: 0.85, w: 0.7 },
+};
+
 /**
- * Cadre toute la personne quel que soit le format de l'écran : on recule la caméra
- * jusqu'à ce que la hauteur (1,9 m avec une marge) et la largeur utile tiennent dans l'image.
+ * Cadre la zone voulue quel que soit le format de l'écran : on recule la caméra
+ * jusqu'à ce que la hauteur et la largeur utiles tiennent dans l'image, avec une transition douce.
  */
-function FitCamera() {
+function FitCamera({ framing, reduced }: { framing: Framing; reduced: boolean }) {
   const { camera, size } = useThree();
-  React.useEffect(() => {
+  const goal = React.useMemo(() => {
     const cam = camera as THREE.PerspectiveCamera;
+    const f = FRAMES[framing];
     const vfov = THREE.MathUtils.degToRad(cam.fov);
     const aspect = size.width / Math.max(1, size.height);
-    const needH = 2.45; // de sous les pieds (barre d'achat) jusqu'au-dessus de la tête
-    const needW = 0.95; // bras compris
-    const dH = needH / 2 / Math.tan(vfov / 2);
+    const dH = f.h / 2 / Math.tan(vfov / 2);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const dW = needW / 2 / Math.tan(hfov / 2);
-    const dist = Math.max(dH, dW);
-    // On cadre un peu sous le centre du corps pour laisser la place à la barre d'achat en bas.
-    cam.position.set(0, 0.78, dist);
-    cam.lookAt(0, 0.78, 0);
-    cam.updateProjectionMatrix();
-  }, [camera, size.width, size.height]);
+    const dW = f.w / 2 / Math.tan(hfov / 2);
+    return { y: f.y, dist: Math.max(dH, dW) };
+  }, [camera, size.width, size.height, framing]);
+  const first = React.useRef(true);
+  useFrame((_, dt) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const k = first.current || reduced ? 1 : 1 - Math.exp(-4 * dt);
+    first.current = false;
+    cam.position.set(0, THREE.MathUtils.lerp(cam.position.y, goal.y, k), THREE.MathUtils.lerp(cam.position.z, goal.dist, k));
+    cam.lookAt(0, cam.position.y, 0);
+  });
   return null;
 }
 
 let preloaded = false;
 
-export default function TryOnScene({ gender, garment, color, image, kind, yaw, autoRotate, reduced, onInteract, onError }: TryOnSceneProps) {
+export default function TryOnScene({ gender, garment, color, image, kind, pants, shoes, cap, framing = "full", yaw, autoRotate, reduced, onInteract, onError }: TryOnSceneProps) {
   const drag = React.useRef<{ id: number; x: number } | null>(null);
 
   // Les autres modèles se chargent en arrière-plan pour que les changements soient instantanés.
@@ -131,10 +148,10 @@ export default function TryOnScene({ gender, garment, color, image, kind, yaw, a
         <directionalLight position={[-3, 2, -2]} intensity={0.5} color="#ffc89a" />
         <React.Suspense fallback={null}>
           <Turntable yaw={yaw} autoRotate={autoRotate} reduced={reduced}>
-            <Avatar gender={gender} garment={garment} color={color} image={image} kind={kind} />
+            <Avatar gender={gender} garment={garment} color={color} image={image} kind={kind} pants={pants} shoes={shoes} cap={cap} />
           </Turntable>
         </React.Suspense>
-        <FitCamera />
+        <FitCamera framing={framing} reduced={reduced} />
         <ContactShadows position={[0, 0.001, 0]} opacity={0.5} scale={3} blur={2.2} far={1.6} resolution={512} color="#4a3524" />
       </Canvas>
     </div>

@@ -35,6 +35,11 @@ Pages : `/connexion`, `/inscription`, `/compte` (historique des commandes). `/co
 
 ## Structure
 - `lib/products.ts` — vos produits (nom, prix en MAD, images). **Modifiez-les ici.**
+  - Rayons (`DEPARTMENTS`) : Hauts (T-shirts, Chemises, Mailles, Sweats), Pantalons, Casquettes, Chaussures. Lien direct : `/catalogue?rayon=pantalons`.
+  - Tailles : `S`–`XL` pour les hauts, `38`–`46` pour les pantalons, pointures `39`–`45`, `Unique` pour les casquettes. La commande refuse une taille qui n'existe pas pour l'article.
+  - Seuls les articles avec un champ `garment` (les hauts) passent dans la cabine 3D.
+  - Après avoir ajouté un article, lancez `npm run db:seed` pour le créer en base : sinon la commande le refuse (« Article indisponible »).
+- Photos des pantalons, casquettes et chaussures : [Unsplash](https://unsplash.com/fr/licence) (licence gratuite, usage commercial autorisé), chargées depuis `images.unsplash.com` (helper `photo()` dans `lib/products.ts`). Remplacez-les par vos propres photos quand vous les aurez.
 - `components/ui/product-rail.tsx` — portant interactif de la page d'accueil
 - `components/cart-provider.tsx` — panier (sauvegardé dans le navigateur)
 - `app/` — pages : accueil, catalogue, fiche produit, panier, commande, compte
@@ -53,6 +58,15 @@ Avatars réalistes femme et homme issus de la bibliothèque **Microsoft Rocketbo
 Le vêtement est peint dans la texture de l'avatar : pour chaque produit, sa couleur remplace celle du haut d'origine
 en gardant les plis, les coutures et les ombres photographiées.
 Lien direct vers un article : `/essayage?product=<id>`.
+
+**Tenue complète** : tous les articles s'essaient (`slotOf` dans `lib/products.ts`) et se combinent dans la colonne « Tenue » de la cabine,
+avec « Tout ajouter » pour mettre la tenue entière au panier.
+- Haut : modèle selon `garment` (ci-dessous).
+- Pantalon et chaussures : le jean et les chaussures peints sur l'avatar prennent la couleur du produit (`recolorLegs`, masques `mask-legs-*.png`).
+  Sans pantalon ni chaussures choisis, l'avatar garde sa tenue d'origine.
+- Casquette : modélisée en 3D (`Cap` dans `avatar.tsx`) et ajustée à la tête de chaque avatar.
+- La caméra se rapproche de la tête pour une casquette et des pieds pour des chaussures (`Framing` dans `scene.tsx`).
+- La forme reste celle de l'avatar : un cargo ou un jogger s'affiche avec la coupe du jean, une derby avec celle de la chaussure d'origine.
 
 - `components/tryon3d/avatar.tsx` : chargement de l'avatar (FBX), pose des bras, matériaux, recoloration du haut.
 - `lib/tryon3d/recolor.ts` : recoloration pixel par pixel (testée dans `tests/recolor.test.ts`).
@@ -73,6 +87,15 @@ leur luminosité est alignée sur le buste et les grandes ombres peintes sont at
 
 ```bash
 python3 scripts/avatar/build_rocketbox.py <dossier_rocketbox_téléchargé> public/models/rocketbox
+```
+
+### Masques du pantalon et des chaussures
+
+`scripts/avatar/build_leg_masks.py` (Pillow, NumPy) lit les textures déjà préparées et écrit `mask-legs-<short|long>.png`
+(0 autre, 85 pantalon, 170 chaussures) à côté d'elles. À relancer après `build_rocketbox.py` :
+
+```bash
+python3 scripts/avatar/build_leg_masks.py public/models/rocketbox
 ```
 
 ### Ajouter un type de vêtement

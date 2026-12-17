@@ -6,21 +6,57 @@ export type Product = {
   price: number; // en MAD
   color: string;
   colorName: string;
-  category: "T-shirts" | "Chemises" | "Mailles" | "Sweats";
+  category: Category;
   description: string;
   details: string[];
   sizes: string[];
   image: string;
-  backImage: string;
+  /** Vue de dos ; absente, la photo principale sert pour les deux vues. */
+  backImage?: string;
+  /** Point de cadrage des photos (CSS object-position), quand l'article n'est pas centré. */
+  focus?: string;
   /** Photo de profil (portant de la page d'accueil). */
   sideImage?: string;
   /** Silhouette utilisée par le portant. */
   kind?: "tee" | "knit" | "hoodie" | "shirt";
-  /** Modèle de vêtement utilisé par l'essayage 3D (voir lib/tryon3d/body-config.ts). */
-  garment: GarmentType;
+  /** Modèle de vêtement utilisé par l'essayage 3D (voir lib/tryon3d/body-config.ts). Absent : pas d'essayage. */
+  garment?: GarmentType;
 };
 
+/** Rayons de la boutique, chacun regroupant une ou plusieurs catégories. */
+export const DEPARTMENTS = [
+  { id: "hauts", label: "Hauts", categories: ["T-shirts", "Chemises", "Mailles", "Sweats"] },
+  { id: "pantalons", label: "Pantalons", categories: ["Pantalons"] },
+  { id: "casquettes", label: "Casquettes", categories: ["Casquettes"] },
+  { id: "chaussures", label: "Chaussures", categories: ["Chaussures"] },
+] as const;
+
+export type Department = (typeof DEPARTMENTS)[number];
+export type DepartmentId = Department["id"];
+export type Category = Department["categories"][number];
+
+export const getDepartment = (id: string | undefined) => DEPARTMENTS.find((d) => d.id === id);
+export const departmentOf = (category: Category) =>
+  DEPARTMENTS.find((d) => (d.categories as readonly string[]).includes(category))!;
+
+/** Libellé du choix de taille selon le type d'article. */
+export const sizeLabel = (p: Product) =>
+  p.category === "Chaussures" ? "Pointure" : p.sizes.length === 1 ? "Taille unique" : "Taille";
+
+/** Vraie photo (avec décor) plutôt qu'un détourage sur fond transparent : elle remplit le cadre. */
+export const isPhoto = (p: Product) => p.image.startsWith("https://images.unsplash.com/");
+
+/** Libellés des deux vues de la fiche produit. */
+export const viewLabels = (p: Product): [string, string] =>
+  p.category === "Chaussures" ? ["Profil", "Arrière"] : ["Face", "Dos"];
+
 const SIZES = ["S", "M", "L", "XL"];
+const PANTS = ["38", "40", "42", "44", "46"];
+const SHOES = ["39", "40", "41", "42", "43", "44", "45"];
+const ONE_SIZE = ["Unique"];
+/** Photo Unsplash (licence gratuite, usage commercial autorisé : https://unsplash.com/fr/licence). */
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?w=900&q=80&auto=format`;
+const photo = (id: string) => ({ image: unsplash(id) });
 const cdn = (p: string) => `/cdn/assets/mirror/${p}.webp`;
 
 export const PRODUCTS: Product[] = [
@@ -88,7 +124,84 @@ export const PRODUCTS: Product[] = [
     backImage: cdn("01/01c299df56a29afca8dad4a64858bd506667338bfbd0435118e6c3698c7881b3"),
     sideImage: cdn("9c/9ca38eeb156aae7d199d3c1ffb7947e395f77d1f094eea006c1b5fbb22352b4e"), kind: "knit",
   },
+
+  // Pantalons — tailles européennes (tour de taille).
+  {
+    id: "jean-brut", name: "Jean droit · Brut", price: 690, color: "#2B3F63", colorName: "Indigo brut",
+    category: "Pantalons", description: "Denim brut, coupe droite et revers à l'ourlet.",
+    details: ["Denim 13 oz", "Coupe droite", "5 poches"], sizes: PANTS,
+    ...photo("1714143164072-7646ef5cb24d"), backImage: unsplash("1714143136385-c449be6760f6"),
+  },
+  {
+    id: "jean-noir", name: "Jean slim · Noir", price: 690, color: "#1A1A1C", colorName: "Noir",
+    category: "Pantalons", description: "Jean noir délavé, coupe slim et jambe fuselée.",
+    details: ["Denim stretch", "Coupe slim", "5 poches"], sizes: PANTS, ...photo("1718252540511-e958742e4165"),
+  },
+  {
+    id: "cargo-creme", name: "Pantalon cargo · Crème", price: 640, color: "#E9DFCB", colorName: "Crème",
+    category: "Pantalons", description: "Cargo en toile de coton, poches à rabat et taille haute.",
+    details: ["Toile de coton", "Poches cargo", "Taille haute"], sizes: PANTS, ...photo("1789110853502-c92e0bde13d4"),
+  },
+  {
+    id: "jogger-gris", name: "Jogger molleton · Gris chiné", price: 520, color: "#B9BBBD", colorName: "Gris chiné",
+    category: "Pantalons", description: "Jogger en molleton gratté, taille élastique et chevilles resserrées.",
+    details: ["Molleton 400 g/m²", "Taille élastique", "Bas resserrés"], sizes: PANTS, ...photo("1789110520164-2389992e5d0f"),
+  },
+
+  // Casquettes — taille unique réglable.
+  {
+    id: "casquette-trucker", name: "Casquette trucker · Blanc", price: 260, color: "#F2F2F0", colorName: "Blanc",
+    category: "Casquettes", description: "Casquette trucker, devant en mousse et arrière en filet respirant.",
+    details: ["Filet respirant", "Visière courbe", "Pression réglable"], sizes: ONE_SIZE, ...photo("1588850561407-ed78c282e89b"),
+  },
+  {
+    id: "casquette-delavee", name: "Casquette délavée · Anthracite", price: 290, color: "#4A4D55", colorName: "Anthracite",
+    category: "Casquettes", description: "Casquette en coton délavé pour un aspect patiné, visière souple.",
+    details: ["Coton délavé", "6 pans", "Patte réglable"], sizes: ONE_SIZE, ...photo("1521369909029-2afed882baee"),
+  },
+  {
+    id: "casquette-moutarde", name: "Casquette baseball · Moutarde", price: 280, color: "#E9A92B", colorName: "Moutarde",
+    category: "Casquettes", description: "Casquette baseball en sergé de coton, couleur soleil.",
+    details: ["Sergé de coton", "Œillets brodés", "Patte réglable"], sizes: ONE_SIZE, ...photo("1645266729222-17cd32e06fd0"), focus: "78% 80%",
+  },
+
+  // Chaussures — pointures européennes.
+  {
+    id: "sneaker-blanc", name: "Sneaker cuir · Blanc", price: 890, color: "#F4F1EA", colorName: "Blanc",
+    category: "Chaussures", description: "Sneaker basse en cuir lisse, lignes épurées et semelle cousue.",
+    details: ["Cuir pleine fleur", "Semelle caoutchouc", "Doublure cuir"], sizes: SHOES, ...photo("1636262900147-fb56689b61c5"),
+  },
+  {
+    id: "sneaker-daim", name: "Sneaker daim · Sable", price: 940, color: "#C9A37E", colorName: "Sable",
+    category: "Chaussures", description: "Sneaker en daim sable et cuir blanc, semelle légère.",
+    details: ["Daim et cuir", "Semelle légère", "Lacets coton"], sizes: SHOES, ...photo("1603808033176-9d134e6f2c74"), focus: "50% 20%",
+  },
+  {
+    id: "derby-cognac", name: "Derby cuir · Cognac", price: 1290, color: "#8B4A24", colorName: "Cognac",
+    category: "Chaussures", description: "Derby en cuir patiné, montage cousu et semelle gomme.",
+    details: ["Cuir patiné", "Montage cousu", "Semelle gomme"], sizes: SHOES, ...photo("1625357165350-bdbcb6d7d524"),
+  },
+  {
+    id: "richelieu-brun", name: "Richelieu fleuri · Brun", price: 1390, color: "#7A4320", colorName: "Brun",
+    category: "Chaussures", description: "Richelieu à bout fleuri en cuir brun, pour les grandes occasions.",
+    details: ["Cuir de veau", "Bout fleuri", "Semelle cuir"], sizes: SHOES, ...photo("1603191659812-ee978eeeef76"),
+  },
 ];
+
+/**
+ * Cabine 3D : chaque article occupe un emplacement de la tenue.
+ * Les hauts (modèle 3D selon `garment`), le pantalon et les chaussures (recolorés sur l'avatar), la casquette (posée sur la tête).
+ */
+export type Slot = "top" | "bottom" | "cap" | "shoes";
+const SLOTS: Record<DepartmentId, Slot> = { hauts: "top", pantalons: "bottom", casquettes: "cap", chaussures: "shoes" };
+export const slotOf = (p: Product): Slot => SLOTS[departmentOf(p.category).id];
+
+/** Hauts essayables : ils fixent la coupe du buste de l'avatar. */
+export type TryOnProduct = Product & { garment: GarmentType };
+export const TRY_ON_PRODUCTS = PRODUCTS.filter((p): p is TryOnProduct => p.garment !== undefined);
+
+/** Taille proposée par défaut : M, sinon la taille du milieu (42 pour un pantalon ou une chaussure). */
+export const defaultSize = (p: Product) => (p.sizes.includes("M") ? "M" : p.sizes[Math.floor(p.sizes.length / 2)]!);
 
 export const getProduct = (id: string) => PRODUCTS.find((p) => p.id === id);
 
