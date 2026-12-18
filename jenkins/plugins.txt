@@ -1,0 +1,13 @@
+workflow-aggregator
+pipeline-stage-view
+git
+github
+github-branch-source
+credentials-binding
+aws-credentials
+docker-workflow
+junit
+sonar
+timestamper
+ws-cleanup
+blueocean
