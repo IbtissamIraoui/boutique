@@ -12,6 +12,10 @@ docker compose up -d --build
 docker exec boutique-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
+Si le port 8080 est déjà pris sur la machine, choisir un autre port :
+`$env:JENKINS_PORT='8090'; docker compose up -d` (PowerShell) ou `JENKINS_PORT=8090 docker compose up -d` (bash),
+puis ouvrir http://127.0.0.1:8090.
+
 Ouvrir http://localhost:8080, coller le mot de passe, choisir **« Installer les plugins suggérés »**
 (les plugins du projet sont déjà dans l'image, voir `plugins.txt`), puis créer le compte administrateur.
 
