@@ -41,7 +41,7 @@ pour que le professeur voie toute la chaîne.
 | # | Montrer | Commande / page | Résultat attendu |
 |---|---|---|---|
 | 1 | Règles Git | GitHub : `CONTRIBUTING.md`, onglet *Branches*, une pull request fusionnée | branches `<prénom>/<sujet>`, PR relue |
-| 2 | Lancer les tests | `npm run test:coverage` | `Tests 95 passed`, couverture ≈ 96 % |
+| 2 | Lancer les tests | `npm run test:coverage` | `Tests 97 passed`, couverture ≈ 96 % |
 | 3 | Un test parlant | ouvrir `tests/routes.test.ts`, test « prix de la base (jamais celui du navigateur) » | expliquer la règle métier protégée |
 | 4 | Métriques en direct | `curl.exe -s http://localhost:3000/api/metrics \| Select-String "^http_\|^boutique_"` | séries `http_requests_total`, `http_request_errors_total`, etc. |
 | 5 | Le compteur bouge | ouvrir `http://localhost:3000/catalogue`, se connecter avec un mauvais mot de passe, relancer la commande 4 | `boutique_logins_total{result="failure"}` augmente |
@@ -57,7 +57,7 @@ Message clé : « La qualité est vérifiée automatiquement : une Quality Gate 
 | Jenkins | `http://localhost:8080`, job `boutique` | historique des builds |
 | Déclenchement | `git push` d'un petit changement sur `main` (via PR fusionnée) | nouveau build lancé par le webhook |
 | Étapes | *Stage View* / Blue Ocean | Install → Qualité → Tests → SonarQube → Quality Gate → Image → Test de fumée → Push ECR |
-| Rapport de tests | onglet *Test Result* du build | 95 tests |
+| Rapport de tests | onglet *Test Result* du build | 97 tests |
 | Image publiée | artefact `ecr-image.txt` | `<compte>.dkr.ecr.eu-west-3.amazonaws.com/boutique:<tag>` |
 
 ## 3. Safaa — Infrastructure AWS (À confirmer)
