@@ -75,7 +75,7 @@ Deux problèmes trouvés :
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
 | `tests/routes.test.ts` | 20 | inscription (201, mot de passe haché, cookie httpOnly, 400 × 5 cas, 409 e-mail déjà pris, 500 panne de base) ; déconnexion ; `/api/auth/me` (401, 200, jeton falsifié) ; catalogue (fusion fiche + prix/stock de la base) ; commandes (401, 400 panier vide ou taille inexistante, 201 au prix de la base et non du navigateur, stock décrémenté, 409 stock pris entre-temps, 409 article désactivé, panne de base) |
-| `tests/metrics.test.ts` | 16 | voir US05 |
+| `tests/metrics.test.ts` | 18 | voir US05 |
 | `tests/middleware.test.ts` | 4 | redirection de `/compte` et `/commande` vers `/connexion`, jeton invalide, client connecté |
 
 Configuration (`vitest.config.ts`) : `middleware.ts` ajouté à la couverture, résumé `text-summary` lisible dans les logs Jenkins.
@@ -95,7 +95,7 @@ $env:DATABASE_URL="postgresql://ci:ci@localhost:5432/ci"; npm run build
 
 | Vérification | Résultat (21/12/2026) |
 |---|---|
-| Tests | **11 fichiers, 95 tests, 0 échec** |
+| Tests | **11 fichiers, 97 tests, 0 échec** |
 | Couverture des lignes | **96,2 %** (761/791) — avant : 81,55 % |
 | Couverture des branches | 89,28 % (225/252) |
 | Couverture des fonctions | 89,36 % (42/47) |
@@ -232,13 +232,16 @@ Pourquoi la conversion LCOV : sous Windows, Vitest écrit `SF:app\api\...` ; le 
 et ne retrouverait pas ces fichiers (couverture affichée à 0 %). Le script remplace les `\` par des `/`.
 Dans Jenkins (Linux), les chemins sont déjà corrects.
 
-### État au 21/12/2026
+### Résultat réel (21/12/2026)
 
-- Configuration écrite et commitée ; serveur SonarQube 26.12 démarré localement (`"status":"UP"`), image du scanner téléchargée.
-- **Analyse non encore exécutée** : elle nécessite un jeton, qui ne peut être créé qu'après connexion au compte
-  administrateur de SonarQube et changement de son mot de passe (étapes 2 et 3 ci-dessus, à faire par Douaa).
-- Les résultats (Quality Gate, bugs, vulnérabilités, code smells, couverture, duplications) sont à reporter dans le
-  chapitre du rapport après l'analyse.
+Première analyse (commit `2ef72ce`) : **Quality Gate *Sonar way* : Passed** — 1 bug, 0 vulnérabilité,
+0 Security Hotspot, 4 code smells, couverture 94,5 %, duplications 0,0 %, 3 894 lignes de code.
+
+Attention : *Sonar way* ne juge que le nouveau code ; lors d'une première analyse, aucune condition n'est évaluée.
+Le problème signalé dans ma partie (`lib/server/metrics.ts`, expression régulière super-linéaire, règle S8786) a été corrigé
+(commit `17b3459`). Les 4 autres concernent l'interface et l'essayage 3D (détail et suite dans le chapitre du rapport, section 5).
+
+Nouvelle analyse après la correction : **pas encore exécutée** (relancer `scripts/sonar-scan.ps1` avec un jeton valide).
 
 ### Intégration Jenkins (avec Ibtissam)
 

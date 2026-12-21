@@ -68,7 +68,7 @@ Remarques :
 5. **Backlog** (`docs/backlog.md`, ton fichier, non modifié) : merci de mettre à jour le statut de US12
    (« En cours », puis « Fait » après la première analyse et l'intégration Jenkins).
 6. **Protection de `main`** : à activer dans GitHub (tu es propriétaire du dépôt), voir `CONTRIBUTING.md` section 7.
-7. Pour la démo, prévoir que le build affiche le *Test Result* (95 tests) et les étapes SonarQube.
+7. Pour la démo, prévoir que le build affiche le *Test Result* (97 tests) et les étapes SonarQube.
 
 ## Pour Safaa — AWS et déploiement (US09 à US11, US15, US17)
 
@@ -80,6 +80,18 @@ Remarques :
    prévoir `METRICS_TOKEN` (variable d'environnement du conteneur) ou restreindre l'accès à Prometheus.
 4. Pour le scénario de démonstration : merci de me donner l'URL publique, les commandes Terraform à montrer et ce que tu
    montreras dans la console AWS.
+
+## Pour toutes — problèmes SonarQube hors de ma partie
+
+Première analyse SonarQube (21/12/2026) : Quality Gate *Passed*, mais 4 problèmes dans le code d'interface, non modifiés par moi.
+À corriger par la personne qui reprend ce code (à décider ensemble) :
+
+| Fichier | Ligne | Problème |
+|---|---|---|
+| `components/ui/product-rail-gallery.tsx` | 1147 | **bug** : condition qui renvoie la même valeur dans les deux cas (S3923) |
+| `components/tryon3d/cart-drawer.tsx` | 28 | accessibilité : élément interactif non natif (S6848) |
+| `components/tryon3d/studio.tsx` | 217 | accessibilité : `tabIndex` sur un élément non interactif (S6845) |
+| `lib/tryon3d/recolor.ts` | 48 | `parseInt` → `Number.parseInt` (S7773) |
 
 ## Pour toutes
 

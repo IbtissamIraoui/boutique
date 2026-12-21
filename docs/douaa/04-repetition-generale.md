@@ -42,7 +42,7 @@ Attention aux ports : l'application (3000), Grafana (3000 par défaut !), Jenkin
 ## 4. Vérifications avant de commencer
 
 - [ ] `git switch main; git pull` sur le PC de démonstration
-- [ ] `npm run test:coverage` → 95 tests (ou plus) réussis
+- [ ] `npm run test:coverage` → 97 tests (ou plus) réussis
 - [ ] `curl.exe -s http://localhost:3000/api/metrics` → texte Prometheus
 - [ ] SonarQube : dernière analyse visible, Quality Gate affichée
 - [ ] Jenkins : dernier build vert, rapport de tests présent

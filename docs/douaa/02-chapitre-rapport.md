@@ -3,7 +3,8 @@
 *Rédigé par Douaa, Scrum Master et responsable qualité.*
 *User stories : US01 (Dépôt Git), US04 (Tests), US05 (API Metrics), US12 (SonarQube) — 11 points.*
 
-> Les valeurs marquées **[À COMPLÉTER]** dépendent de l'analyse SonarQube, pas encore exécutée au moment de la rédaction.
+> Résultats SonarQube issus d'analyses réellement exécutées le 21/12/2026 sur un serveur SonarQube Community 26.12 local.
+> Seule l'exécution dans le pipeline Jenkins reste à faire (voir section 6).
 
 ## 1. Introduction et objectifs
 
@@ -58,12 +59,12 @@ Chaque route est testée sur le cas nominal **et** les cas d'erreur (données in
 **État initial.** 8 fichiers, 55 tests, 81,55 % des lignes couvertes. Quatre routes n'avaient aucun test
 (inscription, déconnexion, session, catalogue) et la création de commande n'était testée que pour le refus sans connexion.
 
-**Réalisation.** 40 tests ajoutés dans trois fichiers :
+**Réalisation.** 42 tests ajoutés dans trois fichiers :
 
 | Fichier | Tests | Exemples de cas vérifiés |
 |---|---|---|
 | `routes.test.ts` | 20 | mot de passe haché et jamais stocké en clair ; e-mail déjà inscrit → 409 ; commande calculée au prix de la base même si le navigateur envoie un autre prix ; stock pris entre-temps → 409 sans commande créée |
-| `metrics.test.ts` | 16 | format Prometheus, comptage des erreurs, histogramme de durée, absence de données personnelles, contrôle d'accès |
+| `metrics.test.ts` | 18 | format Prometheus, comptage des erreurs, histogramme de durée, absence de données personnelles, contrôle d'accès |
 | `middleware.test.ts` | 4 | redirection des pages protégées, jeton falsifié |
 
 Un problème d'outillage a aussi été corrigé : la vérification TypeScript échouait sur un poste neuf parce que
@@ -120,17 +121,34 @@ variable `SONARQUBE_ENABLED`, pour ne pas bloquer le pipeline avant que le serve
 sous Windows. Le script corrige une incompatibilité : Vitest écrit sous Windows des chemins avec `\`, que le scanner
 Linux ne reconnaît pas (la couverture apparaîtrait à 0 %).
 
-**Résultats de l'analyse :** [À COMPLÉTER après la première analyse]
+**Résultats de la première analyse** (21/12/2026, commit `2ef72ce`, 3 894 lignes de code, durée 2 min 47 s) :
 
 | Indicateur | Valeur |
 |---|---|
-| Quality Gate | [À COMPLÉTER] |
-| Bugs | [À COMPLÉTER] |
-| Vulnérabilités | [À COMPLÉTER] |
-| Security Hotspots | [À COMPLÉTER] |
-| Code smells | [À COMPLÉTER] |
-| Couverture | [À COMPLÉTER] |
-| Duplications | [À COMPLÉTER] |
+| Quality Gate (*Sonar way*) | **Passed** |
+| Bugs | 1 (note de fiabilité C) |
+| Vulnérabilités | 0 (note de sécurité A) |
+| Security Hotspots | 0 |
+| Code smells | 4 (note de maintenabilité A, dette estimée 32 min) |
+| Couverture | 94,5 % (lignes 96,2 %, branches 89,3 % ; 30 lignes non couvertes sur 793) |
+| Duplications | 0,0 % |
+
+**Lecture critique.** La Quality Gate *Sonar way* ne porte que sur le **nouveau code**. Lors d'une première analyse,
+il n'existe pas encore de nouveau code de référence : aucune condition n'a donc été évaluée et le statut « Passed »
+ne signifie pas à lui seul que le code est exempt de défauts. Les problèmes relevés ont été examinés un par un :
+
+| Fichier | Problème signalé | Responsable | Suite donnée |
+|---|---|---|---|
+| `lib/server/metrics.ts` | expression régulière à temps d'exécution super-linéaire (règle S8786) | Douaa | **corrigé** : lecture de l'en-tête `Authorization` sans expression régulière, 2 tests ajoutés (commit `17b3459`) |
+| `components/ui/product-rail-gallery.tsx:1147` | condition qui renvoie la même valeur dans les deux cas (bug, S3923) | interface (hors périmètre qualité) | signalé à l'équipe |
+| `components/tryon3d/cart-drawer.tsx:28` | élément interactif non natif (accessibilité, S6848) | interface | signalé à l'équipe |
+| `components/tryon3d/studio.tsx:217` | `tabIndex` sur un élément non interactif (accessibilité, S6845) | interface | signalé à l'équipe |
+| `lib/tryon3d/recolor.ts:48` | `parseInt` au lieu de `Number.parseInt` (S7773) | essayage 3D | signalé à l'équipe |
+
+Ces quatre derniers points concernent du code d'interface qui ne relève pas de ma partie : ils n'ont pas été modifiés
+sans l'accord de l'équipe.
+
+La correction de `lib/server/metrics.ts` est vérifiée par les tests (97 tests réussis), mais **une nouvelle analyse SonarQube n'a pas encore été relancée après cette correction**. Lors de la prochaine analyse (locale ou dans Jenkins), la Quality Gate jugera ce changement comme du nouveau code et le problème S8786 devrait disparaître : à vérifier sur le tableau de bord.
 
 ## 6. Vérifications et résultats
 
@@ -138,14 +156,14 @@ Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` 
 
 | Vérification | Commande | Résultat |
 |---|---|---|
-| Tests | `npm test` | 11 fichiers, 95 tests, 0 échec |
-| Couverture | `npm run test:coverage` | lignes 96,2 % (avant 81,55 %), branches 89,28 %, fonctions 89,36 % |
+| Tests | `npm test` | 11 fichiers, 97 tests, 0 échec |
+| Couverture | `npm run test:coverage` | lignes 96,2 % (avant 81,55 %), branches 89,3 %, fonctions 89,4 % |
 | Analyse statique | `npm run lint` | 0 erreur (2 avertissements antérieurs dans un composant d'interface) |
 | Typage | `npm run typecheck` | 0 erreur |
 | Build | `npm run build` | réussi |
 | Métriques | `curl http://localhost:3100/api/metrics` sur l'application lancée | 200, format Prometheus, compteurs corrects |
-| SonarQube | `scripts/sonar-scan.ps1` | serveur démarré, **analyse non encore exécutée** [À COMPLÉTER] |
-| Pipeline Jenkins | — | **non exécuté** : Jenkins non configuré sur ce poste [À COMPLÉTER après intégration] |
+| SonarQube | `scripts/sonar-scan.ps1` | analyse exécutée, Quality Gate **Passed**, 0 vulnérabilité, 0 % de duplication, couverture 94,5 % (détail section 5) |
+| Pipeline Jenkins | — | **non exécuté** : Jenkins non configuré sur ce poste ; étapes SonarQube prêtes, à activer avec Ibtissam |
 
 ## 7. Difficultés, limites et conclusion
 
@@ -166,6 +184,6 @@ Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` 
 - SonarQube Community n'analyse qu'une branche ; l'analyse des pull requests demanderait une édition payante ou SonarCloud.
 - La protection de `main` sur GitHub doit être activée par la propriétaire du dépôt.
 
-**Conclusion.** Le projet dispose d'un cadre de collaboration explicite, d'une suite de 95 tests couvrant 96 % du code
+**Conclusion.** Le projet dispose d'un cadre de collaboration explicite, d'une suite de 97 tests couvrant 96 % du code
 serveur, d'un point de collecte Prometheus complet et sans fuite de données, et d'une Quality Gate prête à bloquer le
 pipeline. Ces éléments font de la qualité une étape automatique de la chaîne de livraison plutôt qu'une vérification manuelle.
