@@ -222,8 +222,7 @@ curl.exe -s http://localhost:9000/api/system/status      # attendre "status":"UP
 3. *My Account → Security → Generate Tokens* : nom `local-douaa`, type *Global Analysis Token*, copier le jeton.
 
 ```powershell
-# 4. Lancer l'analyse (le jeton reste dans la session PowerShell, jamais dans un fichier)
-$env:SONAR_TOKEN = "<jeton copié>"
+# 4. Lancer l'analyse : le script demande le jeton en saisie masquée (jamais écrit dans un fichier)
 powershell -ExecutionPolicy Bypass -File scripts/sonar-scan.ps1
 ```
 

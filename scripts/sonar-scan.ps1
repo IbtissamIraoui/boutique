@@ -1,6 +1,6 @@
 ﻿<#
   Analyse SonarQube locale sous Windows (US12).
-  Prérequis : Docker Desktop démarré, SonarQube accessible, jeton d'analyse dans $env:SONAR_TOKEN.
+  Prérequis : Docker Desktop démarré, SonarQube accessible, jeton d'analyse (demandé en saisie masquée, ou lu dans $env:SONAR_TOKEN).
 
     $env:SONAR_TOKEN = "<jeton créé dans SonarQube>"   # jamais dans un fichier du dépôt
     powershell -ExecutionPolicy Bypass -File scripts/sonar-scan.ps1
@@ -10,7 +10,12 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 
-if (-not $env:SONAR_TOKEN) { throw "Définissez d'abord `$env:SONAR_TOKEN (jeton SonarQube)." }
+if (-not $env:SONAR_TOKEN) {
+  # Saisie masquée : le jeton n'apparaît pas à l'écran et n'est écrit dans aucun fichier.
+  $secure = Read-Host "Collez le jeton SonarQube (saisie masquée)" -AsSecureString
+  $env:SONAR_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+  if (-not $env:SONAR_TOKEN) { throw "Aucun jeton saisi." }
+}
 $hostUrl = if ($env:SONAR_HOST_URL) { $env:SONAR_HOST_URL } else { "http://host.docker.internal:9000" }
 
 Write-Host "1/3 Tests et couverture (coverage/lcov.info)"
