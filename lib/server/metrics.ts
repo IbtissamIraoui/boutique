@@ -104,9 +104,12 @@ export function instrument<A extends unknown[]>(route: string, handler: (req: Re
  */
 export function metricsAccessAllowed(authorization: string | null, token = process.env.METRICS_TOKEN): boolean {
   if (!token) return true;
-  const match = /^Bearer\s+(.+)$/i.exec(authorization ?? "");
-  if (!match) return false;
-  const given = Buffer.from(match[1]!.trim());
+  // Lecture sans expression régulière : temps linéaire quel que soit l'en-tête reçu (SonarQube S8786).
+  const header = (authorization ?? "").trim();
+  const space = header.indexOf(" ");
+  if (space < 0 || header.slice(0, space).toLowerCase() !== "bearer") return false;
+  const given = Buffer.from(header.slice(space + 1).trim());
+  if (given.length === 0) return false;
   const expected = Buffer.from(token);
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
