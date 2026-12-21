@@ -160,4 +160,18 @@ describe("contrôle d'accès facultatif (METRICS_TOKEN)", () => {
     expect(metricsAccessAllowed(null, "x")).toBe(false);
     expect(metricsAccessAllowed(null, undefined)).toBe(true);
   });
+
+  it("metricsAccessAllowed lit l'en-tête Bearer sans tenir compte de la casse ni des espaces", () => {
+    expect(metricsAccessAllowed("bearer   secret ", "secret")).toBe(true);
+    expect(metricsAccessAllowed("Bearer", "secret")).toBe(false);
+    expect(metricsAccessAllowed("Bearer ", "secret")).toBe(false);
+    expect(metricsAccessAllowed("Bearersecret", "secret")).toBe(false);
+  });
+
+  it("metricsAccessAllowed reste rapide avec un en-tête hostile très long", () => {
+    const hostile = "Bearer" + " ".repeat(100_000) + "x".repeat(100_000) + "\n";
+    const start = performance.now();
+    expect(metricsAccessAllowed(hostile, "secret")).toBe(false);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
 });
