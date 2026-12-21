@@ -241,7 +241,10 @@ Attention : *Sonar way* ne juge que le nouveau code ; lors d'une première analy
 Le problème signalé dans ma partie (`lib/server/metrics.ts`, expression régulière super-linéaire, règle S8786) a été corrigé
 (commit `17b3459`). Les 4 autres concernent l'interface et l'essayage 3D (détail et suite dans le chapitre du rapport, section 5).
 
-Nouvelle analyse après la correction : **pas encore exécutée** (relancer `scripts/sonar-scan.ps1` avec un jeton valide).
+Deuxième analyse après la correction (commit `bfd885f`) : **Quality Gate Passed avec 3 conditions réellement évaluées**
+sur le nouveau code — couverture 91,7 % (seuil 80 %), duplications 0,0 % (seuil 3 %), 0 nouveau problème.
+Le problème S8786 a disparu ; restent 1 bug et 3 code smells dans le code d'interface (hors de ma partie).
+Jetons utilisés pour les analyses : révoqués après usage ou à révoquer (*My Account → Security*).
 
 ### Intégration Jenkins (avec Ibtissam)
 

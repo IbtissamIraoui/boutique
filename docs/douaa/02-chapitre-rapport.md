@@ -148,7 +148,18 @@ ne signifie pas à lui seul que le code est exempt de défauts. Les problèmes r
 Ces quatre derniers points concernent du code d'interface qui ne relève pas de ma partie : ils n'ont pas été modifiés
 sans l'accord de l'équipe.
 
-La correction de `lib/server/metrics.ts` est vérifiée par les tests (97 tests réussis), mais **une nouvelle analyse SonarQube n'a pas encore été relancée après cette correction**. Lors de la prochaine analyse (locale ou dans Jenkins), la Quality Gate jugera ce changement comme du nouveau code et le problème S8786 devrait disparaître : à vérifier sur le tableau de bord.
+**Deuxième analyse, après la correction** (21/12/2026, commit `bfd885f`). Cette fois, SonarQube compare au code de la
+première analyse : la Quality Gate a réellement évalué ses conditions sur le nouveau code.
+
+| Condition (*Sonar way*, nouveau code) | Seuil | Valeur obtenue | Statut |
+|---|---|---|---|
+| Couverture du nouveau code | ≥ 80 % | 91,7 % | OK |
+| Lignes dupliquées dans le nouveau code | ≤ 3 % | 0,0 % | OK |
+| Nouveaux problèmes | 0 | 0 | OK |
+
+**Quality Gate : Passed**, avec 3 conditions vérifiées. Sur l'ensemble du code : 1 bug, 0 vulnérabilité, 0 Security Hotspot,
+3 code smells (contre 4 : celui de `lib/server/metrics.ts` a disparu), couverture 94,5 %, duplications 0,0 %.
+Les 4 problèmes restants sont ceux du code d'interface listés ci-dessus.
 
 ## 6. Vérifications et résultats
 
@@ -162,7 +173,7 @@ Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` 
 | Typage | `npm run typecheck` | 0 erreur |
 | Build | `npm run build` | réussi |
 | Métriques | `curl http://localhost:3100/api/metrics` sur l'application lancée | 200, format Prometheus, compteurs corrects |
-| SonarQube | `scripts/sonar-scan.ps1` | analyse exécutée, Quality Gate **Passed**, 0 vulnérabilité, 0 % de duplication, couverture 94,5 % (détail section 5) |
+| SonarQube | `scripts/sonar-scan.ps1` | 2 analyses exécutées ; Quality Gate **Passed** avec 3 conditions vérifiées sur le nouveau code (couverture 91,7 %, 0 duplication, 0 nouveau problème) ; problème S8786 corrigé (détail section 5) |
 | Pipeline Jenkins | — | **non exécuté** : Jenkins non configuré sur ce poste ; étapes SonarQube prêtes, à activer avec Ibtissam |
 
 ## 7. Difficultés, limites et conclusion
