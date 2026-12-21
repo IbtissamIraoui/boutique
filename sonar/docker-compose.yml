@@ -1,0 +1,23 @@
+# Serveur SonarQube local pour l'analyse de qualité (US12, Douaa).
+# Démarrage : docker compose -f sonar/docker-compose.yml up -d   ·   Interface : http://localhost:9000
+# Base H2 intégrée : suffisante pour le projet et la démonstration, pas pour une production.
+services:
+  sonarqube:
+    image: sonarqube:community
+    container_name: boutique-sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      # Docker Desktop (WSL2) ne règle pas vm.max_map_count : on désactive les contrôles
+      # de démarrage d'Elasticsearch pour un usage local uniquement.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:
