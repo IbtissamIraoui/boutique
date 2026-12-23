@@ -9,7 +9,8 @@ services:
     # root pour accéder au socket Docker de l'hôte (Docker Desktop / Linux).
     user: root
     ports:
-      - "8080:8080"   # interface web
+      # Interface web. Port de l'hôte modifiable si 8080 est déjà pris : JENKINS_PORT=8090 docker compose up -d
+      - "${JENKINS_PORT:-8080}:8080"
       - "50000:50000" # agents
     environment:
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=true"
