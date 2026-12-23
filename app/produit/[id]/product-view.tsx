@@ -3,7 +3,8 @@
 import Link from "next/link";
 import * as React from "react";
 import { useCart } from "@/components/cart-provider";
-import { departmentOf, formatPrice, isPhoto, sizeLabel, viewLabels, type Product } from "@/lib/products";
+import { Niche } from "@/components/ui/niche";
+import { departmentOf, displayName, formatPrice, isPhoto, sizeLabel, viewLabels, type Product } from "@/lib/products";
 
 export function ProductView({ product: p }: { product: Product }) {
   const { add } = useCart();
@@ -23,16 +24,16 @@ export function ProductView({ product: p }: { product: Product }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 md:grid-cols-2">
-      <div>
-        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="md:grid md:min-h-[calc(100svh-8.5rem)] md:grid-cols-2">
+      <div className="mur flex flex-col items-center justify-end px-6 pt-10">
+        <Niche border className="w-full max-w-[min(26rem,58vh)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img style={{ objectPosition: p.focus }} src={face === "back" && p.backImage ? p.backImage : p.image} alt={`${p.name} — ${(face === "front" ? frontLabel : backLabel).toLowerCase()}`} className={`absolute inset-0 h-full w-full ${isPhoto(p) ? "object-cover" : "object-contain p-6"}`} />
-        </div>
+          <img style={{ objectPosition: p.focus }} src={face === "back" && p.backImage ? p.backImage : p.image} alt={`${p.name} — ${(face === "front" ? frontLabel : backLabel).toLowerCase()}`} className={`absolute inset-0 h-full w-full ${isPhoto(p) ? "object-cover" : "object-contain px-[9%] pt-[13%]"}`} />
+        </Niche>
         {p.backImage && (
-        <div className="mt-4 flex justify-center gap-6 text-sm" role="group" aria-label="Vue">
+        <div className="my-5 flex rounded-lg bg-chaux p-1 text-[15px]" role="group" aria-label="Vue">
           {(["front", "back"] as const).map((f) => (
-            <button key={f} type="button" aria-pressed={face === f} onClick={() => setFace(f)} className={`border-b pb-1 ${face === f ? "border-foreground text-foreground" : "border-transparent text-muted"}`}>
+            <button key={f} type="button" aria-pressed={face === f} onClick={() => setFace(f)} className={`h-10 rounded-md px-5 transition-colors ${face === f ? "bg-atlas text-chaux" : "hover:bg-[#e6d8c2]"}`}>
               {f === "front" ? frontLabel : backLabel}
             </button>
           ))}
@@ -40,37 +41,38 @@ export function ProductView({ product: p }: { product: Product }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-5">
-        <Link href={`/catalogue?rayon=${dept.id}`} className="text-sm text-muted hover:text-foreground">← {dept.label}</Link>
+      <div className="flex max-w-xl flex-col gap-7 px-6 py-12 md:justify-center lg:px-16">
+        <Link href={`/catalogue?rayon=${dept.id}`} className="w-fit text-terre-fonce underline underline-offset-4 hover:text-terre">{dept.label}</Link>
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted">{p.category}</p>
-          <h1 className="mt-1 text-3xl font-medium tracking-tight">{p.name}</h1>
-          <p className="mt-2 text-xl">{formatPrice(p.price)}</p>
+          <h1 className="titre">{displayName(p)}</h1>
+          <p className="mt-3 text-2xl tabular-nums">{formatPrice(p.price)}</p>
         </div>
-        <p className="text-sm leading-relaxed text-muted">{p.description}</p>
-        <ul className="flex flex-wrap gap-2">
-          {p.details.map((d) => <li key={d} className="rounded-full border border-border px-3 py-1 text-xs text-muted">{d}</li>)}
+        <p className="max-w-[52ch] text-lg leading-relaxed">{p.description}</p>
+        <ul className="divide-y divide-border border-y border-border text-[15px]">
+          {p.details.map((d) => <li key={d} className="py-2.5">{d}</li>)}
         </ul>
 
         <div>
-          <p className="mb-2 text-sm font-medium">{sizeLabel(p)} · <span className="font-normal text-muted">{p.colorName}</span></p>
+          <p className="mb-3 text-[15px] font-medium">{sizeLabel(p)} <span className="ml-2 font-normal text-muted">Couleur : {p.colorName}</span></p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={sizeLabel(p)}>
             {p.sizes.map((s) => (
-              <button key={s} type="button" aria-pressed={size === s} onClick={() => { setSize(s); setError(false); }} className={`h-11 min-w-12 rounded-lg border px-3 text-sm transition ${size === s ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground"}`}>
+              <button key={s} type="button" aria-pressed={size === s} onClick={() => { setSize(s); setError(false); }} className={`h-12 min-w-12 rounded-lg border px-3 text-[15px] transition-colors ${size === s ? "border-atlas bg-atlas text-chaux" : "border-atlas/30 bg-card hover:border-atlas"}`}>
                 {s}
               </button>
             ))}
           </div>
-          {error && <p role="alert" className="mt-2 text-sm text-red-600">{p.category === "Chaussures" ? "Choisissez une pointure." : "Choisissez une taille."}</p>}
+          {error && <p role="alert" className="erreur mt-3">{p.category === "Chaussures" ? "Choisissez une pointure." : "Choisissez une taille."}</p>}
         </div>
 
-        <button type="button" onClick={onAdd} className="rounded-full bg-foreground px-6 py-3.5 text-sm font-medium text-background transition hover:opacity-90">
-          {added ? "Ajouté au panier ✓" : "Ajouter au panier"}
+        <div className="flex flex-col gap-3">
+        <button type="button" onClick={onAdd} className="btn-achat w-full">
+          {added ? "Ajouté au panier" : "Ajouter au panier"}
         </button>
-        {added && <Link href="/panier" className="text-sm underline">Voir le panier</Link>}
-        <Link href={`/essayage?product=${p.id}`} className="rounded-full border border-foreground px-6 py-3.5 text-center text-sm font-medium transition hover:bg-foreground hover:text-background">
-          Essayer sur le mannequin
+        {added && <Link href="/panier" className="w-fit text-terre-fonce underline underline-offset-4">Voir le panier</Link>}
+        <Link href={`/essayage?product=${p.id}`} className="btn-second w-full">
+          Essayer en cabine
         </Link>
+        </div>
       </div>
     </div>
   );

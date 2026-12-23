@@ -30,48 +30,47 @@ export default async function AccountPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-14">
+    <div className="mx-auto max-w-5xl px-6 pb-28 pt-14">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-8">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-muted">Mon compte</p>
-          <h1 className="mt-2 font-serif text-4xl tracking-tight">Bonjour, {user.name.split(" ")[0]}</h1>
-          <p className="mt-1 text-sm text-muted">{user.email}</p>
+          <h1 className="titre">Bonjour, {user.name.split(" ")[0]}</h1>
+          <p className="mt-3 text-muted">{user.email}</p>
         </div>
         <LogoutButton />
       </div>
 
-      <h2 className="mt-10 text-lg font-medium">Mes commandes</h2>
+      <h2 className="titre-2 mt-12">Mes commandes</h2>
       {orders.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-          <p className="text-sm text-muted">Vous n’avez pas encore passé de commande.</p>
-          <Link href="/catalogue" className="mt-5 inline-block rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background">
+        <div className="mt-6 rounded-xl bg-[#e4e0d1] px-6 py-16 text-center">
+          <p className="text-lg">Vous n’avez pas encore passé de commande.</p>
+          <Link href="/catalogue" className="btn-achat mt-6">
             Découvrir la collection
           </Link>
         </div>
       ) : (
-        <ul className="mt-4 space-y-4">
+        <ul className="mt-6 space-y-5">
           {orders.map((o) => {
             const s = STATUS[o.status];
             return (
-              <li key={o.id} className="rounded-2xl border border-border bg-card p-6">
+              <li key={o.id} className="rounded-xl border border-border bg-card p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-medium">{o.reference}</p>
-                    <p className="text-xs text-muted">{dateFmt.format(o.createdAt)} · livraison à {o.city}</p>
+                    <p className="font-serif text-2xl">{o.reference}</p>
+                    <p className="mt-1 text-[15px] text-muted">{dateFmt.format(o.createdAt)}, livraison à {o.city}</p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${s.cls}`}>{s.label}</span>
+                  <span className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ${s.cls}`}>{s.label}</span>
                 </div>
-                <ul className="mt-4 space-y-1.5 text-sm">
+                <ul className="mt-5 space-y-2 text-[15px]">
                   {o.items.map((it) => (
                     <li key={it.id} className="flex justify-between gap-4">
                       <span>
-                        {it.name} <span className="text-muted">· {it.size} × {it.quantity}</span>
+                        {it.name} <span className="text-muted">({it.size}) × {it.quantity}</span>
                       </span>
                       <span className="tabular-nums">{formatPrice(it.unitPrice * it.quantity)}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4 flex justify-between border-t border-border pt-3 text-sm font-medium">
+                <div className="mt-4 flex justify-between border-t border-border pt-4 font-medium">
                   <span>Total {o.shipping === 0 ? "(livraison offerte)" : `(dont livraison ${formatPrice(o.shipping)})`}</span>
                   <span className="tabular-nums">{formatPrice(o.total)}</span>
                 </div>

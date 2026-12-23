@@ -48,6 +48,10 @@ Pages : `/connexion`, `/inscription`, `/compte` (historique des commandes). `/co
 - `prisma/` — schéma, migrations et données de départ
 - `tests/` — tests Vitest
 
+## Identité visuelle
+- Couleurs, titres, boutons (`btn-achat`, `btn-second`, `btn-laiton`), champs (`champ`), mur (`mur`) et zellige : `app/globals.css`. Changer une couleur dans `@theme` la change sur tout le site.
+- Niche en arc : `components/ui/niche.tsx`. Avatars détourés de l'accueil et de la connexion : `public/images/`.
+
 ## À faire ensuite
 - Remplacer les images de démo par vos photos (fond transparent, format portrait 200×310 idéal pour le portant).
 - Brancher un paiement par carte.

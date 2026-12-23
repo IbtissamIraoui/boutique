@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
+/* Identité de la maison : chaux, vert Atlas, terre cuite, laiton (voir aussi components/tryon3d/decor.tsx). */
 @theme {
-  --color-background: #faf8f4;
-  --color-foreground: #1c1917;
-  --color-muted: #78716c;
-  --color-border: #e7e2d9;
-  --color-card: #ffffff;
-  --color-card-foreground: #1c1917;
-  --color-muted-foreground: #78716c;
-  --color-ring: #a8a29e;
+  --color-background: #f1efe6;
+  --color-foreground: #1f2a25;
+  --color-muted: #5d675f;
+  --color-border: #d6d5c6;
+  --color-card: #faf8f1;
+  --color-card-foreground: #1f2a25;
+  --color-muted-foreground: #5d675f;
+  --color-ring: #a8573b;
+  --color-atlas: #2f473d;
+  --color-nuit: #1f3029;
+  --color-chaux: #f4ecdf;
+  --color-terre: #a8573b;
+  --color-terre-fonce: #8d4329;
+  --color-laiton: #d9b266;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
   --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
 }
@@ -17,6 +24,42 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+
+@layer components {
+  .titre { @apply font-serif text-[2.6rem] leading-[1.05] text-balance sm:text-6xl; }
+  .titre-2 { @apply font-serif text-3xl leading-tight sm:text-4xl; }
+
+  .btn, .btn-achat, .btn-second, .btn-laiton { @apply inline-flex min-h-12 items-center justify-center rounded-lg px-6 text-center text-[15px] font-medium transition-colors; }
+  .btn-achat { @apply bg-terre text-white hover:bg-terre-fonce disabled:opacity-60; }
+  .btn-second { @apply border border-atlas/50 text-atlas hover:border-atlas hover:bg-atlas hover:text-chaux; }
+  .btn-laiton { @apply bg-laiton text-nuit hover:bg-[#ecd092]; }
+
+  .champ { @apply mt-1.5 block h-12 w-full rounded-lg border border-atlas/30 bg-card px-4 text-base outline-none transition focus:border-atlas focus:ring-2 focus:ring-atlas/25; }
+  .erreur { @apply rounded-lg border border-terre/40 bg-terre/10 px-4 py-3 text-sm text-terre-fonce; }
+
+  /* Mur en tadelakt, comme dans la cabine */
+  .mur {
+    background:
+      radial-gradient(60% 60% at 50% 20%, #4d6b5c 0%, transparent 70%),
+      radial-gradient(30% 50% at 8% 90%, #3f5c4f99 0%, transparent 100%),
+      radial-gradient(30% 50% at 94% 60%, #3f5c4f80 0%, transparent 100%),
+      var(--color-atlas);
+  }
+
+  /* Arc outrepassé : `clip-path` défini une fois dans app/layout.tsx (id « arche »). */
+  .arche { clip-path: url(#arche); aspect-ratio: 23 / 31; }
+  .arche.zellige { background-size: 4.8% auto; }
+  .zellige {
+    background-color: #e9dcc4;
+    background-size: 26px 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg fill='%23a8573b'%3E%3Cpath d='M8 8h14v14H8z'/%3E%3Cpath d='M8 8h14v14H8z' transform='rotate(45 15 15)'/%3E%3C/g%3E%3Ccircle cx='15' cy='15' r='3.4' fill='%23d9b266'/%3E%3Cpath d='M0 0h6L0 6zM30 0h-6l6 6zM0 30h6L0 24zM30 30h-6l6-6z' fill='%232f473d'/%3E%3C/svg%3E");
+  }
 }
 
 @keyframes swing {

@@ -25,18 +25,18 @@ export function CartDrawer({ open, onClose, suggestion, onTry }: {
 
   return (
     <div className={`absolute inset-0 z-40 ${open ? "" : "pointer-events-none invisible delay-300"}`} aria-hidden={!open} inert={!open}>
-      <div onClick={onClose} className={`absolute inset-0 bg-stone-900/25 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
+      <div onClick={onClose} className={`absolute inset-0 bg-nuit/50 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label="Votre panier"
         tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-[#fbf7f0] shadow-2xl outline-none transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}
+        className={`absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-chaux shadow-2xl outline-none transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}
       >
         <div className="flex items-center justify-between border-b border-border px-6 py-5">
-          <h2 className="font-serif text-xl">Votre panier</h2>
-          <button type="button" onClick={onClose} aria-label="Fermer le panier" className="rounded-full p-2 text-stone-500 hover:bg-stone-200/60 hover:text-stone-900">✕</button>
+          <h2 className="font-serif text-3xl">Votre panier</h2>
+          <button type="button" onClick={onClose} aria-label="Fermer le panier" className="grid size-11 place-items-center rounded-lg text-xl hover:bg-[#e6d8c2]">×</button>
         </div>
 
         <ul className="flex-1 divide-y divide-border overflow-y-auto px-6">
@@ -52,14 +52,14 @@ export function CartDrawer({ open, onClose, suggestion, onTry }: {
                   <div className="flex justify-between gap-3 text-sm">
                     <div>
                       <p className="font-medium">{p.name}</p>
-                      <p className="text-xs text-muted">Taille {l.size} · {p.colorName}</p>
+                      <p className="text-xs text-muted">Taille {l.size}, {p.colorName.toLowerCase()}</p>
                     </div>
                     <p className="font-medium">{formatPrice(p.price * l.qty)}</p>
                   </div>
-                  <div className="inline-flex w-fit items-center rounded-full border border-border bg-white text-sm">
-                    <button type="button" onClick={() => setQty(l.id, l.size, l.qty - 1)} aria-label={`Retirer un ${p.name}`} className="px-3 py-1">−</button>
+                  <div className="inline-flex w-fit items-center rounded-lg border border-atlas/30 bg-white text-sm">
+                    <button type="button" onClick={() => setQty(l.id, l.size, l.qty - 1)} aria-label={`Retirer un ${p.name}`} className="size-10">−</button>
                     <span aria-live="polite" className="w-6 text-center">{l.qty}</span>
-                    <button type="button" onClick={() => setQty(l.id, l.size, l.qty + 1)} aria-label={`Ajouter un ${p.name}`} className="px-3 py-1">+</button>
+                    <button type="button" onClick={() => setQty(l.id, l.size, l.qty + 1)} aria-label={`Ajouter un ${p.name}`} className="size-10">+</button>
                   </div>
                 </div>
               </li>
@@ -69,7 +69,7 @@ export function CartDrawer({ open, onClose, suggestion, onTry }: {
 
         {suggestion && (
           <div className="border-t border-border px-6 py-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-muted">Complétez le look</p>
+            <p className="font-serif text-xl">Complétez le look</p>
             <div className="mt-3 flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={suggestion.image} alt="" className="h-14 w-12 rounded-md bg-white object-contain" />
@@ -77,7 +77,7 @@ export function CartDrawer({ open, onClose, suggestion, onTry }: {
                 <p className="font-medium">{suggestion.name}</p>
                 <p className="text-xs text-muted">{formatPrice(suggestion.price)}</p>
               </div>
-              <button type="button" onClick={() => { onTry(suggestion.id); onClose(); }} className="rounded-full border border-stone-900 px-3 py-1.5 text-xs font-medium hover:bg-stone-900 hover:text-white">
+              <button type="button" onClick={() => { onTry(suggestion.id); onClose(); }} className="btn-second !min-h-10 !px-4 !text-sm">
                 Essayer
               </button>
             </div>
@@ -86,8 +86,8 @@ export function CartDrawer({ open, onClose, suggestion, onTry }: {
 
         <div className="space-y-3 border-t border-border px-6 py-5">
           <div className="flex justify-between text-sm"><span>Sous-total</span><span className="font-medium">{formatPrice(total)}</span></div>
-          <Link href="/commande" className="block rounded-full bg-stone-900 py-3 text-center text-sm font-medium text-white hover:bg-stone-800">Commander</Link>
-          <Link href="/panier" className="block text-center text-xs text-muted underline-offset-4 hover:underline">Voir le panier complet</Link>
+          <Link href="/commande" className="btn-achat w-full">Commander</Link>
+          <Link href="/panier" className="block text-center text-[15px] text-muted underline underline-offset-4">Voir le panier complet</Link>
         </div>
       </div>
     </div>

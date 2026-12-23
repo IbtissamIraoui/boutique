@@ -50,6 +50,9 @@ export const sizeLabel = (p: Product) =>
   p.category === "Chaussures" ? "Pointure" : p.sizes.length === 1 ? "Taille unique" : "Taille";
 
 /** Vraie photo (avec décor) plutôt qu'un détourage sur fond transparent : elle remplit le cadre. */
+/** Nom pour l'affichage : en cas de retour à la ligne, le point reste avec le premier mot. */
+export const displayName = (p: Product) => p.name.replace(" · ", "\u00a0· ");
+
 export const isPhoto = (p: Product) => p.image.startsWith("https://images.unsplash.com/");
 
 /** Libellés des deux vues de la fiche produit. */
