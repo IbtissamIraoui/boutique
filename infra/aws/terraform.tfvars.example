@@ -1,0 +1,4 @@
+# Copier en terraform.tfvars (ignoré par Git) et adapter.
+ssh_public_key    = "ssh-ed25519 AAAA... boutique-ec2"
+ssh_allowed_cidrs = ["203.0.113.7/32"] # curl -s https://checkip.amazonaws.com puis ajouter /32
+budget_email      = "prenom.nom@example.com"

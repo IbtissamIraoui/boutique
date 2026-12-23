@@ -23,3 +23,12 @@ out/
 prisma/dev.db
 coverage/
 reports/
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+!backend.hcl.example
