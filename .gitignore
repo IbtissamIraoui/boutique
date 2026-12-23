@@ -36,6 +36,14 @@ prisma/dev.db
 coverage/
 reports/
 
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+!backend.hcl.example
 # SonarQube (US12) : cache local du scanner
 .scannerwork/
 .sonar/

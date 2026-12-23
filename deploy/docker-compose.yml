@@ -1,0 +1,34 @@
+# US17 — production sur l'EC2 : l'application (image ECR) + PostgreSQL.
+# Les variables viennent du fichier .env créé sur le serveur par deploy.sh (jamais dans Git).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: boutique
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD}
+      POSTGRES_DB: boutique
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boutique -d boutique"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: ${APP_IMAGE:?définir APP_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://boutique:${POSTGRES_PASSWORD}@db:5432/boutique?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?définir AUTH_SECRET}
+      APP_VERSION: ${APP_VERSION:-inconnue}
+    ports:
+      - "80:3000"
+
+volumes:
+  pgdata:
