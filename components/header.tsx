@@ -22,7 +22,7 @@ export function Header({ user }: { user: { name: string } | null }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
       <div className="bg-foreground py-1.5 text-center text-[11px] tracking-[0.18em] text-background/80 uppercase">
-        Livraison offerte dès 800 MAD · Paiement à la livraison partout au Maroc
+        Livraison offerte dès 800 MAD<span className="max-sm:hidden"> · Paiement à la livraison partout au Maroc</span>
       </div>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link href="/" className="font-serif text-xl tracking-[0.14em]">MAISON ATLAS</Link>
@@ -55,13 +55,14 @@ export function Header({ user }: { user: { name: string } | null }) {
           </Link>
         </nav>
       </div>
-      <nav aria-label="Rayons" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 text-sm sm:px-6">
+      {/* La cabine a ses propres rayons, et besoin de toute la hauteur. */}
+      {!path.startsWith("/essayage") && <nav aria-label="Rayons" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 text-sm sm:px-6">
         {RAYONS.map((r) => (
           <Link key={r.id} href={`/catalogue?rayon=${r.id}`} className="shrink-0 rounded-full px-3 py-1 text-muted transition hover:bg-card hover:text-foreground">
             {r.label}
           </Link>
         ))}
-      </nav>
+      </nav>}
     </header>
   );
 }
