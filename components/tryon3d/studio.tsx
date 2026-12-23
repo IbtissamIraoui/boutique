@@ -230,6 +230,8 @@ export function TryOnStudio({ initialId }: { initialId: string }) {
             color={top.color}
             image={top.image}
             kind={top.kind}
+            weave={top.weave}
+            collar={top.collar}
             pants={worn("bottom")?.color}
             shoes={worn("shoes")?.color}
             cap={worn("cap")?.color}

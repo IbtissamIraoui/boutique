@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, useProgress } from "@react-three/drei";
 import type { GarmentType } from "@/lib/tryon3d/body-config";
+import type { CollarStyle } from "@/lib/tryon3d/collar";
+import type { Weave } from "@/lib/tryon3d/surface";
 import { GENDERS, type Gender } from "@/lib/tryon3d/avatar-assets";
 import { Avatar, preloadAvatar } from "./avatar";
 
@@ -20,6 +22,9 @@ export interface TryOnSceneProps {
   /** Photo de face du produit (logo, détails). */
   image?: string;
   kind?: "tee" | "knit" | "hoodie" | "shirt";
+  /** Tissu, s'il diffère de l'habituel pour ce vêtement. */
+  weave?: Weave;
+  collar?: CollarStyle;
   /** Couleurs du pantalon, des chaussures et de la casquette de la tenue (absents : tenue d'origine). */
   pants?: string;
   shoes?: string;
@@ -95,7 +100,7 @@ function FitCamera({ framing, reduced }: { framing: Framing; reduced: boolean })
 
 let preloaded = false;
 
-export default function TryOnScene({ gender, garment, color, image, kind, pants, shoes, cap, framing = "full", yaw, autoRotate, reduced, onInteract, onError }: TryOnSceneProps) {
+export default function TryOnScene({ gender, garment, color, image, kind, weave, collar, pants, shoes, cap, framing = "full", yaw, autoRotate, reduced, onInteract, onError }: TryOnSceneProps) {
   const drag = React.useRef<{ id: number; x: number } | null>(null);
 
   // Les autres modèles se chargent en arrière-plan pour que les changements soient instantanés.
@@ -130,25 +135,27 @@ export default function TryOnScene({ gender, garment, color, image, kind, pants,
         gl={{ antialias: true, alpha: true }}
         onCreated={({ gl }) => {
           gl.localClippingEnabled = true;
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
+          gl.toneMapping = THREE.NeutralToneMapping; // conserve la couleur réelle des articles
+          gl.toneMappingExposure = 1;
           gl.domElement.addEventListener("webglcontextlost", () => onError?.(), { once: true });
         }}
       >
-        {/* Lumière chaude de boutique, générée sur place (aucun fichier HDR téléchargé). */}
+        {/* Lumière de studio, générée sur place (aucun fichier HDR téléchargé) : une grande source douce
+            de face, une de chaque côté, et le reflet du sol qui éclaire le dessous du menton et des bras. */}
         <Environment resolution={128} frames={1}>
-          <Lightformer form="rect" intensity={1.5} color="#fff1dc" position={[0, 4, 3]} scale={[8, 3, 1]} />
-          <Lightformer form="rect" intensity={0.8} color="#ffd8b0" position={[-5, 1.5, 1]} rotation={[0, Math.PI / 2, 0]} scale={[4, 3, 1]} />
-          <Lightformer form="rect" intensity={0.55} color="#fff6ea" position={[5, 1.5, -1]} rotation={[0, -Math.PI / 2, 0]} scale={[4, 3, 1]} />
-          <Lightformer form="rect" intensity={0.5} color="#e9d3b4" position={[0, 1, -5]} scale={[6, 2, 1]} />
+          <Lightformer form="rect" intensity={1.7} color="#ffffff" position={[0, 3.5, 4]} target={[0, 1, 0]} scale={[8, 4, 1]} />
+          <Lightformer form="rect" intensity={0.9} color="#fffaf4" position={[-5, 1.5, 1]} target={[0, 1, 0]} scale={[4, 4, 1]} />
+          <Lightformer form="rect" intensity={0.9} color="#f6f7ff" position={[5, 1.5, 0]} target={[0, 1, 0]} scale={[4, 4, 1]} />
+          <Lightformer form="rect" intensity={0.8} color="#f3e2cb" position={[0, 1, -5]} target={[0, 1, 0]} scale={[8, 4, 1]} />
+          <Lightformer form="rect" intensity={0.55} color="#ecd3b0" position={[0, -2, 1]} target={[0, 1, 0]} scale={[8, 8, 1]} />
         </Environment>
-        <directionalLight position={[2.4, 4.4, 3.2]} intensity={1.35} color="#fff0db" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.03}>
+        <directionalLight position={[2.2, 3.6, 4.2]} intensity={1.25} color="#fffaf4" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.03}>
           <orthographicCamera attach="shadow-camera" args={[-1.1, 1.1, 2.1, -0.2, 0.5, 12]} />
         </directionalLight>
-        <directionalLight position={[-3, 2, -2]} intensity={0.5} color="#ffc89a" />
+        <directionalLight position={[-3, 2.4, -2.5]} intensity={0.7} color="#ffe3c6" />
         <React.Suspense fallback={null}>
           <Turntable yaw={yaw} autoRotate={autoRotate} reduced={reduced}>
-            <Avatar gender={gender} garment={garment} color={color} image={image} kind={kind} pants={pants} shoes={shoes} cap={cap} />
+            <Avatar gender={gender} garment={garment} color={color} image={image} kind={kind} weave={weave} collar={collar} pants={pants} shoes={shoes} cap={cap} />
           </Turntable>
         </React.Suspense>
         <FitCamera framing={framing} reduced={reduced} />

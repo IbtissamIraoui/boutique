@@ -71,6 +71,9 @@ avec « Tout ajouter » pour mettre la tenue entière au panier.
 - `components/tryon3d/avatar.tsx` : chargement de l'avatar (FBX), pose des bras, matériaux, recoloration du haut.
 - `lib/tryon3d/recolor.ts` : recoloration pixel par pixel (testée dans `tests/recolor.test.ts`).
 - `lib/tryon3d/print.ts` : extrait de la photo produit le logo et les détails (boutons, poche, cordons) puis les plaque sur le devant du vêtement (zone `FRONT` de `avatar-assets.ts`, testé dans `tests/print.test.ts`).
+- `lib/tryon3d/surface.ts` : matières (shaders) — peau, denim et motif du tissu selon le vêtement (jersey, oxford, maille, molleton ; champ `weave` d'un article pour en imposer un).
+- Cols : `lib/tryon3d/collar.ts` mesure le cou de l'avatar et construit le col de chemise ou de polo (`collar: "chemise" | "polo"` sur un article), avec son ombre et ses boutons. `closeNeck` et `buildYoke` referment le décolleté de l'avatar femme sous un col (testés dans `tests/collar.test.ts` et `tests/recolor.test.ts`).
+- `scripts/avatar/clean_masks.py` : retire des masques les petites taches qui coloraient le jean. À relancer après `build_rocketbox.py`.
 - Ampleur : le vêtement est décollé du corps selon son type (`ease` dans `FABRIC`, en cm — t-shirt près du corps, sweat ample). `lib/tryon3d/ease.ts` calcule le décalage de chaque sommet à partir du masque du vêtement, identique des deux côtés d'une couture (testé dans `tests/ease.test.ts`).
 - Hoodie : la capuche rabattue et les cordons sont modélisés en 3D (`Hood` dans `avatar.tsx`), à la taille de chaque avatar (`HOOD_SCALE`).
 - `lib/tryon3d/avatar-assets.ts` : longueur de manche par type de vêtement, pose, rendu du tissu.
