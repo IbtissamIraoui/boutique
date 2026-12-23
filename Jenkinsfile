@@ -81,7 +81,30 @@ pipeline {
       }
     }
 
-    // Point d'accroche pour SonarQube (US12, Douaa) : ajouter ici withSonarQubeEnv + waitForQualityGate.
+    // SonarQube (US12, Douaa) : analyse du code + couverture (coverage/lcov.info), puis Quality Gate.
+    // Activée par la variable globale Jenkins SONARQUBE_ENABLED=true une fois le serveur configuré
+    // (serveur « sonarqube » et outil « sonar-scanner » : voir docs/douaa/01-documentation-technique.md).
+    // Quand elle est active, une Quality Gate en échec arrête le pipeline avant l'image Docker.
+    stage('SonarQube') {
+      when { environment name: 'SONARQUBE_ENABLED', value: 'true' }
+      steps {
+        script {
+          def scannerHome = tool 'sonar-scanner'
+          withSonarQubeEnv('sonarqube') {
+            sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectVersion=${env.IMAGE_TAG}"
+          }
+        }
+      }
+    }
+
+    stage('Quality Gate') {
+      when { environment name: 'SONARQUBE_ENABLED', value: 'true' }
+      steps {
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
 
     stage('Build image Docker') {
       when { environment name: 'HAS_DOCKERFILE', value: 'true' }

@@ -72,7 +72,7 @@ describe("GET /api/orders", () => {
 
 describe("GET /api/metrics", () => {
   it("expose les métriques au format Prometheus", async () => {
-    const res = await metricsRoute();
+    const res = await metricsRoute(new Request("http://x/api/metrics"));
     const body = await res.text();
     expect(res.headers.get("content-type")).toMatch(/text\/plain/);
     expect(body).toContain("http_requests_total");

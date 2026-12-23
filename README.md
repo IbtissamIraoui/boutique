@@ -21,6 +21,9 @@ npm run dev                   # http://localhost:3000
 | `npm run build` | build de production |
 | `npm run db:deploy` | applique les migrations (production / CI) |
 
+Qualité (Douaa) : règles Git dans [`CONTRIBUTING.md`](CONTRIBUTING.md) ; tests, métriques Prometheus et SonarQube dans
+[`docs/douaa/01-documentation-technique.md`](docs/douaa/01-documentation-technique.md).
+
 ## Backend
 
 | Route | Rôle |
