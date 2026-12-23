@@ -1,0 +1,31 @@
+# US08 (Ikrame) — déploiement Kubernetes :
+#   cp k8s/.env.example k8s/.env   (puis changer les valeurs)
+#   kubectl apply -k k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: maison-atlas
+
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - app.yaml
+
+configMapGenerator:
+  - name: boutique-config
+    literals:
+      - NODE_ENV=production
+      - APP_VERSION=k8s
+      # Accès local en HTTP. Mettre « true » derrière un Ingress HTTPS.
+      - COOKIE_SECURE=false
+
+# Le Secret est créé depuis k8s/.env, ignoré par Git : aucun mot de passe dans le dépôt.
+secretGenerator:
+  - name: boutique-secret
+    envs:
+      - .env
+
+# Remplacer par l'image ECR pour un cluster distant (newName / newTag).
+images:
+  - name: boutique
+    newName: boutique
+    newTag: local

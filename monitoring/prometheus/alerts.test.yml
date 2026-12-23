@@ -1,0 +1,53 @@
+# Tests des alertes :
+#   docker compose run --rm --no-deps --entrypoint promtool prometheus test rules /etc/prometheus/alerts.test.yml
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+
+tests:
+  - name: application arrêtée
+    interval: 15s
+    input_series:
+      - series: 'up{job="boutique", instance="app:3000"}'
+        values: "1x4 0x20"
+    alert_rule_test:
+      - eval_time: 1m30s # arrêtée depuis moins d'une minute : pas encore d'alerte
+        alertname: BoutiqueInaccessible
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BoutiqueInaccessible
+        exp_alerts:
+          - exp_labels: { severity: critical, job: boutique, instance: "app:3000" }
+            exp_annotations:
+              summary: "La boutique ne répond plus"
+              description: "Prometheus n'arrive plus à lire app:3000 depuis plus d'une minute."
+
+  - name: 10 % d'erreurs
+    interval: 15s
+    input_series:
+      - series: 'http_requests_total{app="boutique", status="200"}'
+        values: "0+90x40"
+      - series: 'http_requests_total{app="boutique", status="500"}'
+        values: "0+10x40"
+      - series: 'http_request_errors_total{app="boutique", status="500"}'
+        values: "0+10x40"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: BoutiqueTauxErreursEleve
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: "Plus de 5 % des requêtes API échouent"
+              description: "Taux d'erreurs serveur (5xx) sur 5 minutes : 10%."
+
+  - name: 1 % d'erreurs, sous le seuil
+    interval: 15s
+    input_series:
+      - series: 'http_requests_total{app="boutique", status="200"}'
+        values: "0+100x40"
+      - series: 'http_request_errors_total{app="boutique", status="500"}'
+        values: "0+1x40"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: BoutiqueTauxErreursEleve
+        exp_alerts: []
