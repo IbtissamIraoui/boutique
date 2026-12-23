@@ -1,0 +1,19 @@
+# Fins de ligne : l'équipe travaille sur Windows et Mac, Jenkins et les conteneurs sur Linux.
+# Git détecte les fichiers texte et les stocke en LF dans le dépôt.
+* text=auto
+
+# Fichiers exécutés sous Linux : toujours LF, même extraits sur Windows (un CRLF casse les scripts shell).
+*.sh        text eol=lf
+Jenkinsfile text eol=lf
+Dockerfile  text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+
+# Fichiers binaires : jamais convertis.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.ico  binary
+*.fbx  binary
+*.glb  binary

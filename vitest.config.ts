@@ -11,9 +11,10 @@ export default defineConfig({
     outputFile: { junit: "reports/junit.xml" },
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov"],
+      // lcov : importé par SonarQube (sonar.javascript.lcov.reportPaths) ; text-summary : lisible dans Jenkins.
+      reporter: ["text", "text-summary", "lcov"],
       reportsDirectory: "coverage",
-      include: ["lib/**/*.ts", "app/api/**/*.ts"],
+      include: ["lib/**/*.ts", "app/api/**/*.ts", "middleware.ts"],
     },
   },
 });

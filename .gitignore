@@ -8,19 +8,31 @@ out/
 # build / misc
 *.tsbuildinfo
 .DS_Store
+Thumbs.db
 *.log
 
-# env
+# env et secrets : ne jamais committer (seuls les fichiers d'exemple sont suivis)
 .env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+.npmrc
+
+# éditeurs
+.vscode/
+.idea/
 
 # local tooling
 .claude/
 .github/modernize/
 
-!.env.example
-
 # prisma
 prisma/dev.db
+
+# rapports de tests et couverture (US04), générés à chaque exécution
 coverage/
 reports/
 
@@ -32,3 +44,15 @@ reports/
 !*.tfvars.example
 backend.hcl
 !backend.hcl.example
+# SonarQube (US12) : cache local du scanner
+.scannerwork/
+.sonar/
+
+# Jenkins : artefact produit par l'étape Push ECR
+ecr-image.txt
+
+# Terraform : dossier des providers et état (l'état contient des données sensibles, il est stocké dans S3)
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
