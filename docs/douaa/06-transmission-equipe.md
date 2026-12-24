@@ -49,8 +49,8 @@ latence p95 > 1 s pendant 5 min.
 Remarques :
 - `/api/health` n'est pas compté dans `http_requests_total` (sondes trop fréquentes).
 - Les compteurs repartent de zéro à chaque redémarrage du conteneur : utiliser `rate()` / `increase()`, jamais la valeur brute.
-- Grafana écoute sur **3000** par défaut, comme l'application : choisir un autre port côté hôte (ex. `3001:3000`).
-- À me confirmer : nom du service de l'application et port de Grafana, pour mettre à jour le scénario de démonstration.
+- Grafana : publié sur le port **3001** de l'hôte dans `docker-compose.yml` (confirmé dans `main`, 24/12).
+- Service de l'application : `app`, cible Prometheus `app:3000` (confirmé dans `main`, 24/12). Scénario mis à jour.
 
 ## Pour Ibtissam — Jenkins et SonarQube (US13, US14)
 
@@ -68,7 +68,7 @@ Remarques :
 5. **Backlog** (`docs/backlog.md`, ton fichier, non modifié) : merci de mettre à jour le statut de US12
    (« En cours », puis « Fait » après la première analyse et l'intégration Jenkins).
 6. **Protection de `main`** : à activer dans GitHub (tu es propriétaire du dépôt), voir `CONTRIBUTING.md` section 7.
-7. Pour la démo, prévoir que le build affiche le *Test Result* (97 tests) et les étapes SonarQube.
+7. Pour la démo, prévoir que le build affiche le *Test Result* (106 tests au 24/12) et les étapes SonarQube.
 
 ## Pour Safaa — AWS et déploiement (US09 à US11, US15, US17)
 

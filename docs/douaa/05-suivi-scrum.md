@@ -147,3 +147,18 @@ Présentes : ☐ Safaa ☐ Douaa ☐ Ikrame ☐ Ibtissam
 | Rapport assemblé | Safaa | ☐ |
 | Captures de secours | chacune pour sa partie | ☐ |
 | Liste de vérification (`04-repetition-generale.md`) parcourue | Douaa | ☐ |
+
+### Date de la répétition — proposition du 24/12/2026 (pas encore validée)
+
+Durée prévue : **1 h 30** (deux passages chronométrés de 14 min, retours, correction des points bloquants).
+Prérequis : séance SonarQube dans Jenkins faite avant (`07-sonarqube-jenkins.md`), pour répéter avec le vrai pipeline.
+Lieu : poste de Safaa (Jenkins), en présentiel ou en visio avec partage d'écran.
+
+| Créneau proposé | Safaa | Ikrame | Ibtissam | Douaa |
+|---|---|---|---|---|
+| Lundi 28/12, 14 h – 15 h 30 | ☐ | ☐ | ☐ | ☑ |
+| Mardi 29/12, 14 h – 15 h 30 | ☐ | ☐ | ☐ | ☑ |
+| Mercredi 30/12, 10 h – 11 h 30 | ☐ | ☐ | ☐ | ☑ |
+
+Date retenue : **à compléter après les réponses** (le créneau où les quatre cases sont cochées).
+À vérifier : la date de la présentation au professeur, pour garder au moins 2 jours de marge après la répétition.
