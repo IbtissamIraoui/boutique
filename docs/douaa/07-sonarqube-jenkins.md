@@ -177,6 +177,10 @@ Ensuite, reporter le numéro du build et les valeurs obtenues dans `docs/douaa/0
 
 ## Ce qui a été vérifié
 
-Safaa a suivi ce guide le 24/12 et a signalé deux corrections, intégrées ici : Node.js 22 dans l'image Jenkins (étape 0)
-et l'adresse autorisée pour le webhook (étape 6). Le résultat de son build (Quality Gate) sera reporté dans le rapport.
-La même configuration a été vérifiée en local avec `scripts/sonar-scan.ps1` (2 analyses, Quality Gate *Passed*).
+Safaa a suivi ce guide le 24/12/2026 sur le serveur Jenkins de l'équipe. Ses deux corrections sont intégrées :
+Node.js 22 dans l'image Jenkins (étape 0) et l'adresse autorisée pour le webhook (étape 6).
+
+Résultat : build n° 11 (version `11-544e3a7`) vert, avec SonarQube, la Quality Gate et le déploiement EC2.
+Quality Gate **Passed** (0 nouveau problème). C'était la deuxième analyse (première : build n° 10) sur le même
+commit : couverture et duplications du nouveau code non calculées, faute de nouvelles lignes.
+Code global : couverture 89,6 %, duplications 0,0 %.

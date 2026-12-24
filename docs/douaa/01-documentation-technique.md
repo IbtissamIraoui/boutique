@@ -262,5 +262,15 @@ Tant que `SONARQUBE_ENABLED` n'est pas défini, les deux étapes sont ignorées 
 
 Ordre du pipeline : Install → Lint + Typecheck → Tests (couverture) → **SonarQube → Quality Gate** → Image Docker → Test de fumée → Push ECR.
 
-Limites : la syntaxe du `Jenkinsfile` n'a pas pu être vérifiée faute de serveur Jenkins configuré sur ce poste ;
-SonarQube Community n'analyse qu'une branche (chaque analyse remplace la précédente).
+Guide pas à pas complet (avec les deux corrections ci-dessous) : `docs/douaa/07-sonarqube-jenkins.md`.
+
+**Résultat dans Jenkins (24/12/2026, exécuté par Safaa).** Build n° 11, version `11-544e3a7`, vert de bout en bout
+(SonarQube, Quality Gate, image, push ECR, déploiement EC2). Deuxième analyse sur ce serveur (la première : build n° 10).
+Quality Gate **Passed** : 0 nouveau problème ; couverture et duplications du nouveau code non calculées, car les deux
+analyses portent sur le même commit (pas de nouvelles lignes). Code global : couverture 89,6 %, duplications 0,0 %,
+sécurité A (0 problème), fiabilité C (6 problèmes), maintenabilité A (4 problèmes), environ 4 700 lignes.
+
+Corrections nécessaires, trouvées par Safaa : image Jenkins en Node.js 22 (SonarQube 26.12 refuse Node.js 20) et
+IP de `host.docker.internal` autorisée dans *Administration → Security → Webhooks → Allowed addresses*.
+
+Limite : SonarQube Community n'analyse qu'une branche (chaque analyse remplace la précédente).

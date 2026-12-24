@@ -3,8 +3,8 @@
 *Rédigé par Douaa, Scrum Master et responsable qualité.*
 *User stories : US01 (Dépôt Git), US04 (Tests), US05 (API Metrics), US12 (SonarQube) — 11 points.*
 
-> Résultats SonarQube issus d'analyses réellement exécutées le 21/12/2026 sur un serveur SonarQube Community 26.12 local.
-> Seule l'exécution dans le pipeline Jenkins reste à faire (voir section 6).
+> Résultats SonarQube issus d'analyses réellement exécutées : en local le 21/12/2026 (SonarQube Community 26.12),
+> puis dans le pipeline Jenkins le 24/12/2026 (builds n° 10 et 11, exécutés par Safaa).
 
 ## 1. Introduction et objectifs
 
@@ -161,6 +161,41 @@ première analyse : la Quality Gate a réellement évalué ses conditions sur le
 3 code smells (contre 4 : celui de `lib/server/metrics.ts` a disparu), couverture 94,5 %, duplications 0,0 %.
 Les 4 problèmes restants sont ceux du code d'interface listés ci-dessus.
 
+**Analyse dans le pipeline Jenkins** (24/12/2026, exécutée par Safaa sur le serveur Jenkins de l'équipe).
+Les étapes SonarQube et Quality Gate ont été activées dans Jenkins. Le build n° 10 a fait la première analyse sur
+ce serveur ; le build n° 11 (version `11-544e3a7`) est **vert de bout en bout** : tests, SonarQube, Quality Gate,
+image Docker, push ECR et déploiement sur l'EC2.
+
+| Condition (*Sonar way*, nouveau code) | Seuil | Résultat du build n° 11 |
+|---|---|---|
+| Nouveaux problèmes | 0 | **0** (OK) |
+| Couverture du nouveau code | ≥ 80 % | non calculée : pas assez de nouvelles lignes |
+| Lignes dupliquées dans le nouveau code | ≤ 3 % | non calculées : même raison |
+
+**Quality Gate : Passed.** Les builds n° 10 et 11 portent sur le **même commit** : il n'y a donc pas de nouveau code
+à mesurer, et seule la condition « 0 nouveau problème » a pu être évaluée. Les conditions de couverture et de
+duplication s'appliqueront dès qu'un commit modifiera le code.
+
+Valeurs du **code global** (et non du nouveau code) mesurées par ce build :
+
+| Indicateur (ensemble du code) | Valeur |
+|---|---|
+| Couverture | 89,6 % |
+| Duplications | 0,0 % |
+| Sécurité | note A, 0 problème |
+| Fiabilité | note C, 6 problèmes |
+| Maintenabilité | note A, 4 problèmes |
+| Taille | environ 4 700 lignes de code |
+
+La couverture globale (89,6 %) est plus basse que lors de mes analyses locales (94,5 %) : entre-temps, le code
+des autres parties a été fusionné dans `main`. Les 6 problèmes de fiabilité restent à examiner avec l'équipe
+(1 était connu, dans `components/ui/product-rail-gallery.tsx`).
+
+Deux corrections ont été nécessaires pour faire fonctionner l'analyse dans Jenkins, trouvées par Safaa :
+SonarQube 26.12 n'accepte plus Node.js 20, d'où le passage de l'image Jenkins à Node.js 22 ; et SonarQube bloque
+par défaut les webhooks vers une adresse privée, d'où l'autorisation de la seule IP de `host.docker.internal`.
+Toutes deux sont intégrées au dépôt et au guide `docs/douaa/07-sonarqube-jenkins.md`.
+
 ## 6. Vérifications et résultats
 
 Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` :
@@ -174,7 +209,10 @@ Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` 
 | Build | `npm run build` | réussi |
 | Métriques | `curl http://localhost:3100/api/metrics` sur l'application lancée | 200, format Prometheus, compteurs corrects |
 | SonarQube | `scripts/sonar-scan.ps1` | 2 analyses exécutées ; Quality Gate **Passed** avec 3 conditions vérifiées sur le nouveau code (couverture 91,7 %, 0 duplication, 0 nouveau problème) ; problème S8786 corrigé (détail section 5) |
-| Pipeline Jenkins | — | **non exécuté** : Jenkins non configuré sur ce poste ; étapes SonarQube prêtes, à activer avec Ibtissam |
+| Pipeline Jenkins | build n° 11 (exécuté par Safaa, 24/12) | **vert** : SonarQube, Quality Gate **Passed** (0 nouveau problème), image, push ECR, déploiement EC2 ; code global : couverture 89,6 %, duplications 0,0 % (détail section 5) |
+
+Vérifications refaites le 24/12/2026 sur `main` (après la fusion du travail de toute l'équipe) : 12 fichiers,
+**106 tests**, 0 échec ; couverture des lignes 89,7 % (`npm run test:coverage`) ; lint 0 erreur ; typecheck 0 erreur.
 
 ## 7. Difficultés, limites et conclusion
 
@@ -183,6 +221,9 @@ Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` 
 - Dépendance de couverture absente de `main` alors qu'elle existait sur une autre branche : résolu par `cherry-pick`.
 - Typage en échec sur un poste neuf (client Prisma non généré) : résolu par un script `pretypecheck`.
 - Chemins Windows dans le rapport de couverture, illisibles par le scanner Linux : résolu dans le script d'analyse.
+- Deux tests en échec juste après `npm ci` sur un poste neuf (client Prisma non généré) : résolu par `pretest`.
+- Dans Jenkins : Node.js 20 refusé par SonarQube 26.12 et webhook vers Jenkins bloqué par défaut ; résolus par
+  l'image Jenkins en Node.js 22 et l'autorisation d'une seule adresse IP (trouvé par Safaa).
 - Format `Nan` (au lieu de `NaN`) produit par `prom-client` pour une métrique de Node.js : sans conséquence,
   Prometheus accepte les deux écritures.
 
@@ -195,6 +236,6 @@ Vérifications exécutées le 21/12/2026 sur la branche `douaa/qualite-metrics` 
 - SonarQube Community n'analyse qu'une branche ; l'analyse des pull requests demanderait une édition payante ou SonarCloud.
 - La protection de `main` sur GitHub doit être activée par la propriétaire du dépôt.
 
-**Conclusion.** Le projet dispose d'un cadre de collaboration explicite, d'une suite de 97 tests couvrant 96 % du code
-serveur, d'un point de collecte Prometheus complet et sans fuite de données, et d'une Quality Gate prête à bloquer le
-pipeline. Ces éléments font de la qualité une étape automatique de la chaîne de livraison plutôt qu'une vérification manuelle.
+**Conclusion.** Le projet dispose d'un cadre de collaboration explicite, d'une suite de 106 tests (couverture des lignes
+de 89,7 % sur `main` au 24/12), d'un point de collecte Prometheus complet et sans fuite de données, et d'une Quality
+Gate active dans le pipeline Jenkins, qui arrête la livraison avant la construction de l'image en cas d'échec. Ces éléments font de la qualité une étape automatique de la chaîne de livraison plutôt qu'une vérification manuelle.
