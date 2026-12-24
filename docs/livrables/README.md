@@ -17,10 +17,7 @@ Chapitres du rapport : [CI/CD](../rapport/chapitre-cicd.md) (Ibtissam) · [Quali
 
 | Tâche | Qui |
 |---|---|
-| `terraform apply`, credentials `aws-ecr` et `ec2-ssh`, variable `EC2_HOST` dans Jenkins | Safaa |
-| Premier build complet sur `main` : push ECR puis déploiement EC2 | Safaa, Ibtissam |
 | Activer SonarQube dans Jenkins (`SONARQUBE_ENABLED=true`) | Douaa, Ibtissam |
-| Lancer Kubernetes sur un cluster (Docker Desktop) et faire une capture | Ikrame |
 | Captures d'écran pour le rapport et la présentation | tout le monde |
 | Vidéo de secours de la démonstration | tout le monde |
 | `terraform destroy` après la soutenance | Safaa |

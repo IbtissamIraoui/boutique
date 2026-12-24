@@ -16,16 +16,16 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 | US05 | API Metrics | Douaa | 3 | M | Fait |
 | US06 | Dockerfile | Ikrame | 3 | H | Fait |
 | US07 | Docker Compose | Ikrame | 3 | M | Fait |
-| US08 | Kubernetes | Ikrame | 5 | B | En cours |
-| US09 | Terraform | Safaa | 5 | H | En cours |
-| US10 | ECR + IAM | Safaa | 2 | H | En cours |
-| US11 | État Terraform dans S3 | Safaa | 2 | M | En cours |
+| US08 | Kubernetes | Ikrame | 5 | B | Fait |
+| US09 | Terraform | Safaa | 5 | H | Fait |
+| US10 | ECR + IAM | Safaa | 2 | H | Fait |
+| US11 | État Terraform dans S3 | Safaa | 2 | M | Fait |
 | US12 | SonarQube | Douaa | 3 | M | En cours |
 | US13 | Installation Jenkins | Ibtissam | 3 | H | Fait |
 | US14 | Jenkinsfile | Ibtissam | 5 | H | Fait |
 | US15 | Webhook GitHub → Jenkins | Safaa | 2 | M | Fait |
-| US16 | Push de l'image vers ECR | Ibtissam | 3 | H | En cours |
-| US17 | Déploiement EC2 | Safaa | 5 | H | En cours |
+| US16 | Push de l'image vers ECR | Ibtissam | 3 | H | Fait |
+| US17 | Déploiement EC2 | Safaa | 5 | H | Fait |
 | US18 | Prometheus | Ikrame | 3 | M | Fait |
 | US19 | Grafana | Ikrame | 3 | M | Fait |
 | US20 | Alertes | Ikrame | 2 | B | Fait |
@@ -35,8 +35,8 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 
 | Statut | User stories | Points |
 |---|---|---|
-| Fait | US01, US02, US03, US04, US05, US06, US07, US13, US14, US15, US18, US19, US20 | 34 |
-| En cours | US08, US09, US10, US11, US12, US16, US17 | 25 |
+| Fait | US01, US02, US03, US04, US05, US06, US07, US08, US09, US10, US11, US13, US14, US15, US16, US17, US18, US19, US20 | 56 |
+| En cours | US12 | 3 |
 | À faire | — | 0 |
 | **Total** | 20 | **59** |
 
@@ -44,13 +44,9 @@ Le code des 20 user stories est dans `main`. « En cours » signifie que le code
 
 | US | Ce qui reste pour passer à « Fait » |
 |---|---|
-| US08 Kubernetes | Déployer sur un cluster (minikube ou kind) et vérifier les sondes |
-| US09, US10, US11 Terraform, ECR + IAM, état S3 | `terraform apply` de `infra/bootstrap` puis `infra/aws` |
 | US12 SonarQube | Activer l'analyse dans Jenkins (`SONARQUBE_ENABLED=true`, serveur `sonarqube`, credential `sonar-token`) |
-| US16 Push ECR | Credential `aws-ecr` dans Jenkins, puis un build vert sur `main` |
-| US17 Déploiement EC2 | Credential `ec2-ssh`, variable `EC2_HOST`, puis `/api/health` en 200 sur l'EC2 (le correctif `COOKIE_SECURE` pour le site en HTTP est fait) |
 
-Vérifications déjà faites : build Jenkins vert (55 puis 97 tests), image Docker construite et test de fumée réussi, `docker compose` complet (migrations, 19 produits, santé avec la base), règles Prometheus validées par `promtool`, tableau de bord Grafana alimenté par Prometheus, alerte `BoutiqueInaccessible` déclenchée 87 s après l'arrêt de l'application, webhook GitHub → Jenkins reçu en vert. Le webhook dépend du tunnel ngrok sur le poste qui héberge Jenkins : il doit rester actif.
+Vérifications déjà faites : build Jenkins vert (55 puis 97 tests), 106 tests réussis sur `main`, image Docker construite et test de fumée réussi, `docker compose` complet (migrations, 19 produits, santé avec la base), règles Prometheus validées par `promtool`, tableau de bord Grafana alimenté par Prometheus, alerte `BoutiqueInaccessible` déclenchée 87 s après l'arrêt de l'application, webhook GitHub → Jenkins reçu en vert, Kubernetes déployé sur le cluster de Docker Desktop (2 pods `boutique` et 1 pod `db` prêts, sondes comprises, aucun redémarrage), build n° 7 lancé par le webhook et vert jusqu'au déploiement en 5 min 15 (image `7-544e3a7` publiée dans ECR), boutique en ligne sur l'EC2 (`/api/health` en 200 avec la base, 19 produits). Le webhook dépend du tunnel ngrok sur le poste qui héberge Jenkins : il doit rester actif.
 
 ## Détail et critères d'acceptation
 
@@ -122,7 +118,7 @@ En tant que responsable qualité, je veux une analyse statique afin de suivre la
 ### US13 — Installation Jenkins (Ibtissam, 3 pts)
 En tant que DevOps, je veux un serveur Jenkins prêt à l'emploi afin d'automatiser la chaîne CI/CD.
 - Jenkins démarre avec `docker compose up -d` dans `jenkins/`.
-- L'image contient Docker CLI, AWS CLI v2 et Node.js 20.
+- L'image contient Docker CLI, AWS CLI v2 et Node.js 22.
 - Les plugins nécessaires (Pipeline, Git, GitHub, Docker, AWS Credentials, JUnit, SonarQube) sont préinstallés.
 - Les données Jenkins persistent dans un volume.
 

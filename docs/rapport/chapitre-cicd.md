@@ -51,7 +51,7 @@ L'image `jenkins/Dockerfile` part de l'image officielle **Jenkins LTS (JDK 21)**
 
 | Outil | Rôle |
 |---|---|
-| Node.js 20 | installation des dépendances, lint, typecheck, tests |
+| Node.js 22 | installation des dépendances, lint, typecheck, tests, analyse SonarQube (version 20 au départ, refusée par SonarQube 26.12) |
 | Docker CLI + Buildx | construction et test de l'image de l'application |
 | AWS CLI v2 | authentification auprès d'ECR et push |
 
