@@ -85,24 +85,24 @@ Tout est **préparé avant la séance**, avec un onglet ouvert par étape, dans 
 
 L'alerte met environ 87 s à se déclencher : l'application locale étant arrêtée dès 0:00, elle arrive pendant la partie d'Ikrame.
 
-**EC2** : l'application est déployée sur l'EC2 par le pipeline (build n° 11 du 24/12, version `11-544e3a7` :
-US17 validée selon Safaa). Le jour J, vérifier qu'elle répond toujours ; sinon, Safaa montre les captures de la
-boutique et de `/api/health` (voir les secours). L'arrêt de l'application locale ne change pas.
+**EC2** : US17 est **Fait**. L'application est déployée sur l'EC2 par le pipeline (build n° 11 du 24/12, version
+`11-544e3a7`). Le jour J, vérifier qu'elle répond toujours ; sinon, Safaa montre les captures de la boutique et de
+`/api/health` (voir les secours). L'arrêt de l'application locale ne change pas.
 
 ## 6. Bilan et conclusion (slides 17 à 19)
 
 ### Douaa — slide 17 : le bilan (45 s)
 
-**La slide 17 est à mettre à jour (Ibtissam)** : au 24/12, Safaa a validé dans le pipeline SonarQube et la Quality Gate
-(US12) et le déploiement sur l'EC2 (US17), avec le build n° 11. Les points validés et le pourcentage de la slide
-changent : les reprendre du backlog (`docs/backlog.md`) une fois mis à jour, puis adapter le texte ci-dessous.
+Au 24/12/2026, les **20 user stories sont terminées : 59 points sur 59** (US12 SonarQube et US17 déploiement EC2
+validées par le build n° 11). La slide 17 est à mettre à jour en conséquence (Ibtissam).
 
-- « Tout le code des 20 user stories est livré. [points validés] sur 59, soit [pourcentage], sont validés en conditions réelles. »
-- « Déjà démontré : pipeline vert jusqu'au déploiement sur AWS, Quality Gate SonarQube dans le pipeline, webhook reçu,
-  image Docker testée, Compose complet, tableau de bord et alertes. »
-- « Reste à valider : [d'après le backlog à jour, par exemple Kubernetes sur un cluster]. »
-- Sur SonarQube, rester précise : « La Quality Gate est réussie, sans nouveau problème. La couverture de 89,6 % est
-  celle de l'ensemble du code ; les conditions sur le nouveau code s'appliqueront au prochain commit. »
+- « Les 20 user stories sont terminées : 59 points sur 59, tous validés en conditions réelles. »
+- « Le pipeline va du `git push` jusqu'au déploiement sur AWS : tests, analyse SonarQube avec Quality Gate, image Docker,
+  push sur ECR, déploiement sur l'EC2. Le build n° 11 est vert de bout en bout, en 4 minutes. »
+- « La supervision détecte une panne en 87 secondes. »
+- Sur SonarQube, rester précise : « La Quality Gate est réussie, sans nouveau problème. 89,6 % de couverture et 0 %
+  de duplication sur l'ensemble du code. La fiabilité est notée C, à cause de problèmes dans du code existant :
+  la Quality Gate ne bloque que le nouveau code, et les corriger est notre première amélioration. »
 
 Transition : « Safaa va vous présenter les difficultés rencontrées. »
 

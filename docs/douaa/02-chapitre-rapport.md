@@ -190,8 +190,18 @@ Valeurs du **code global** (et non du nouveau code) mesurées par ce build :
 | Taille | environ 4 700 lignes de code |
 
 La couverture globale (89,6 %) est plus basse que lors de mes analyses locales (94,5 %) : entre-temps, le code
-des autres parties a été fusionné dans `main`. Les 6 problèmes de fiabilité restent à examiner avec l'équipe
-(1 était connu, dans `components/ui/product-rail-gallery.tsx`).
+des autres parties a été fusionné dans `main`.
+
+**Pourquoi la note C en fiabilité.** SonarQube note la fiabilité de A (aucun problème) à E, d'après le problème le plus
+grave : C signifie qu'au moins un problème de fiabilité est de gravité moyenne. L'un des 6 problèmes était déjà relevé
+lors de mes analyses locales (`components/ui/product-rail-gallery.tsx`, condition qui renvoie la même valeur dans les
+deux cas). Les 5 autres viennent du code fusionné depuis ; leur détail est à relever dans l'onglet *Issues* du serveur
+SonarQube de l'équipe (non consulté à la date de rédaction).
+
+Cette note ne fait pas échouer la Quality Gate : *Sonar way* ne bloque que les **nouveaux** problèmes, et le build n° 11
+n'en contient aucun. C'est un choix de la méthode *Clean as You Code* : le code existant est amélioré progressivement,
+tandis que tout code modifié doit être propre. La Quality Gate n'a pas été assouplie pour obtenir ce résultat.
+Corriger ces 6 problèmes ferait remonter la note à A : c'est la première amélioration proposée pour la suite.
 
 Deux corrections ont été nécessaires pour faire fonctionner l'analyse dans Jenkins, trouvées par Safaa :
 SonarQube 26.12 n'accepte plus Node.js 20, d'où le passage de l'image Jenkins à Node.js 22 ; et SonarQube bloque
