@@ -27,6 +27,9 @@ services:
       DATABASE_URL: postgresql://boutique:${POSTGRES_PASSWORD}@db:5432/boutique?schema=public
       AUTH_SECRET: ${AUTH_SECRET:?définir AUTH_SECRET}
       APP_VERSION: ${APP_VERSION:-inconnue}
+      # Le site est servi en HTTP simple (http://<IP>) : sans cette ligne, le navigateur refuse
+      # le cookie de session « Secure » et la connexion ne tient pas. À passer à "true" derrière HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "80:3000"
 

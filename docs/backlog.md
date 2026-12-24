@@ -27,7 +27,7 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 | US16 | Push de l'image vers ECR | Ibtissam | 3 | H | En cours |
 | US17 | Déploiement EC2 | Safaa | 5 | H | En cours |
 | US18 | Prometheus | Ikrame | 3 | M | Fait |
-| US19 | Grafana | Ikrame | 3 | M | En cours |
+| US19 | Grafana | Ikrame | 3 | M | Fait |
 | US20 | Alertes | Ikrame | 2 | B | Fait |
 | | **Total** | | **59** | | |
 
@@ -35,8 +35,8 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 
 | Statut | User stories | Points |
 |---|---|---|
-| Fait | US01, US02, US03, US04, US05, US06, US07, US13, US14, US15, US18, US20 | 31 |
-| En cours | US08, US09, US10, US11, US12, US16, US17, US19 | 28 |
+| Fait | US01, US02, US03, US04, US05, US06, US07, US13, US14, US15, US18, US19, US20 | 34 |
+| En cours | US08, US09, US10, US11, US12, US16, US17 | 25 |
 | À faire | — | 0 |
 | **Total** | 20 | **59** |
 
@@ -48,10 +48,9 @@ Le code des 20 user stories est dans `main`. « En cours » signifie que le code
 | US09, US10, US11 Terraform, ECR + IAM, état S3 | `terraform apply` de `infra/bootstrap` puis `infra/aws` |
 | US12 SonarQube | Activer l'analyse dans Jenkins (`SONARQUBE_ENABLED=true`, serveur `sonarqube`, credential `sonar-token`) |
 | US16 Push ECR | Credential `aws-ecr` dans Jenkins, puis un build vert sur `main` |
-| US17 Déploiement EC2 | Credential `ec2-ssh`, variable `EC2_HOST`, `COOKIE_SECURE: "false"` dans `deploy/docker-compose.yml` (site en HTTP), puis `/api/health` en 200 sur l'EC2 |
-| US19 Grafana | Vérifier le tableau de bord avec des données réelles (`docker compose up`) |
+| US17 Déploiement EC2 | Credential `ec2-ssh`, variable `EC2_HOST`, puis `/api/health` en 200 sur l'EC2 (le correctif `COOKIE_SECURE` pour le site en HTTP est fait) |
 
-Vérifications déjà faites : build Jenkins vert (55 puis 97 tests), image Docker construite et test de fumée réussi, `docker compose` complet (migrations, 19 produits, santé avec la base), règles Prometheus validées par `promtool`, webhook GitHub → Jenkins reçu en vert. Le webhook dépend du tunnel ngrok sur le poste qui héberge Jenkins : il doit rester actif.
+Vérifications déjà faites : build Jenkins vert (55 puis 97 tests), image Docker construite et test de fumée réussi, `docker compose` complet (migrations, 19 produits, santé avec la base), règles Prometheus validées par `promtool`, tableau de bord Grafana alimenté par Prometheus, alerte `BoutiqueInaccessible` déclenchée 87 s après l'arrêt de l'application, webhook GitHub → Jenkins reçu en vert. Le webhook dépend du tunnel ngrok sur le poste qui héberge Jenkins : il doit rester actif.
 
 ## Détail et critères d'acceptation
 
