@@ -1,117 +1,124 @@
 # Scénario de démonstration — présentation au professeur
 
-Préparé par Douaa (Scrum Master). Durée cible : **20 minutes** + questions.
-Les parties des autres membres sont proposées d'après la répartition du groupe :
-**chaque passage marqué « À confirmer » doit être validé par la personne concernée** (commandes, URL, ports, noms réels).
+Préparé par Douaa (Scrum Master). Mis à jour le 24/12/2026, aligné sur la présentation d'Ibtissam
+(`docs/livrables/presentation-maison-atlas.pdf`, 19 slides), à sa demande.
+Durée : **13 min 30** d'après la slide 2, pour un créneau de **15 minutes maximum** (1 min 30 de marge, questions en plus).
 
-## Fil conducteur
+Principe retenu avec Ibtissam : **l'ordre de la présentation**, et **un seul bloc de démonstration de 2 minutes**
+à la fin (slide 16). Avant ce bloc, tout se fait sur les slides, sans manipulation en direct.
+Les points marqués **« À confirmer »** sont à valider pendant la répétition générale.
 
-« Une modification de code part de GitHub, passe les tests et la Quality Gate dans Jenkins, devient une image Docker
-publiée sur ECR, est déployée sur EC2, puis est surveillée par Prometheus et Grafana. »
+## Déroulé
 
-On suit **un seul changement visible** du début à la fin (par exemple, modifier un texte de la page d'accueil),
-pour que le professeur voie toute la chaîne.
+| # | Partie (slide 2) | Slides | Qui | Début | Durée |
+|---|---|---|---|---|---|
+| 1 | Contexte et organisation | 1 à 5 | **Douaa** | 0:00 | 2 min |
+| 2 | Architecture et infrastructure | 6 à 8 | Safaa | 2:00 | 2 min 45 |
+| 3 | Intégration et déploiement continus | 9 et 10 | Ibtissam | 4:45 | 2 min |
+| | ↳ slide 11 : les tests | 11 | **Douaa** | 6:45 | 45 s |
+| 4 | Conteneurs et supervision | 12 à 14 | Ikrame | 7:30 | 2 min 15 |
+| 5 | Démonstration | 15 et 16 | toute l'équipe | 9:45 | 2 min |
+| | Bilan | 17 | **Douaa** | 11:45 | 45 s |
+| | Difficultés et conclusion | 18 et 19 | À confirmer | 12:30 | 1 min |
+| | Fin, puis questions | | | **13:30** | |
 
-## Ordre de passage
+Le partage du temps dans la partie 3 (2 min pour Ibtissam, 45 s pour la slide 11) et à la fin de la partie 5
+(45 s pour le bilan, 1 min pour les slides 18 et 19) est une proposition : **À confirmer** à la répétition.
+Chronométreuse : la personne qui ne parle pas lève la main 15 s avant la fin de chaque partie.
 
-| # | Qui | Durée | Sujet |
-|---|---|---|---|
-| 0 | Ibtissam | 2 min | Introduction, application, backlog (Product Owner) |
-| 1 | Douaa | 4 min | Git, tests, métriques, SonarQube |
-| 2 | Ibtissam | 4 min | Jenkins : pipeline déclenché, étapes, push ECR |
-| 3 | Safaa | 4 min | Terraform, AWS (ECR, IAM, S3), webhook, déploiement EC2 |
-| 4 | Ikrame | 4 min | Docker, Compose, Kubernetes, Prometheus, Grafana, alertes |
-| 5 | Douaa | 2 min | Bilan Scrum, rétrospective, conclusion |
+---
 
-> Ordre à valider en réunion. Variante possible : Safaa (infrastructure) avant Ibtissam si l'on préfère présenter
-> l'environnement AWS avant le pipeline.
+## 1. Douaa — Contexte et organisation (slides 1 à 5, 2 min)
+
+| Slide | Durée | Message principal |
+|---|---|---|
+| 1 Titre | 15 s | l'équipe et les rôles (chacune lève la main quand son nom est cité) |
+| 3 Intercalaire | 5 s | « Pourquoi ce projet, et comment l'avons-nous mené à quatre ? » |
+| 4 Avant / après | 50 s | la boutique existait ; il manquait une livraison fiable. Lire 2 lignes du tableau : *Vérifier* (106 tests à chaque passage) et *Surveiller* (alerte en moins de 2 min) |
+| 5 Organisation | 50 s | 4 domaines, 59 points ; Scrum : 4 sprints en décembre ; règles Git : une branche par personne, fusion par pull request relue |
+
+Transition : « Safaa va vous montrer sur quoi tout cela tourne. »
+
+## 2. Safaa — Architecture et infrastructure (slides 6 à 8, 2 min 45)
+
+Slide 7 : le chemin d'un `git push` (numéros 1 à 6). Slide 8 : Terraform, sécurité, travail d'équipe, coût.
+
+## 3. Ibtissam puis Douaa — CI/CD (slides 9 à 11, 2 min 45)
+
+Ibtissam : slides 9 et 10, les neuf étapes du pipeline.
+Transition d'Ibtissam : « Douaa va vous montrer ce que les tests ont trouvé. »
+
+### Douaa — slide 11 : les tests (45 s)
+
+| Point | Ce que je dis (environ 15 s chacun) |
+|---|---|
+| Build n° 1 rouge | « Dès son premier passage, le pipeline a trouvé une erreur invisible en local : une dépendance de couverture manquait. Jenkins repart toujours d'une installation propre, donc il l'a vue tout de suite. Build n° 2 vert en 1 min 22. » |
+| 106 / 106 | « Aujourd'hui, 106 tests passent sur tout le code : API, commandes, sessions, métriques. Ils utilisent une base simulée, donc ils sont rapides et ne dépendent pas de PostgreSQL. » |
+| 89,7 % | « 89,7 % des lignes sont couvertes. La couverture ne prouve pas l'absence de bugs : j'ai cassé le code exprès pour vérifier que les tests le détectent. Ce rapport est aussi envoyé à SonarQube, qui bloque le pipeline si le nouveau code est mal testé. » |
+
+Transition : « Ikrame va vous montrer comment on sait si l'application va bien. »
+
+## 4. Ikrame — Conteneurs et supervision (slides 12 à 14, 2 min 15)
+
+Slide 13 : une image pour tous les environnements. Slide 14 : panne détectée en 87 s, trois alertes.
+
+## 5. Démonstration en direct (slide 16, 2 min)
+
+Tout est **préparé avant la séance**, avec un onglet ouvert par étape, dans l'ordre.
+
+| Ordre | Étape (slide 16) | Durée | Qui | Onglet / commande | Résultat attendu |
+|---|---|---|---|---|---|
+| 1 | La boutique | 25 s | À confirmer | `http://localhost:3000` puis la cabine 3D | catalogue, essayage 3D |
+| 2 | Le pipeline | 35 s | Ibtissam | Jenkins `http://localhost:8080`, job `boutique` : *Stage View* puis *Test Result* | build vert, 106 tests |
+| 3 | L'application en service | 15 s | À confirmer | `http://localhost:3000/api/health` | `"status":"ok"` et la version |
+| 4 | La supervision | 45 s | Ikrame | `docker compose stop app`, Grafana `http://localhost:3001`, puis `http://localhost:9090/alerts` | courbe qui chute, alerte `BoutiqueInaccessible` |
+
+Pour que l'alerte apparaisse dans les 45 s : lancer `docker compose stop app` **environ 1 min avant** l'étape 4
+(par exemple pendant l'étape 2), car l'alerte met 87 s à se déclencher. **À confirmer avec Ikrame.**
+Après la démonstration : `docker compose start app`.
+
+## 6. Bilan et conclusion (slides 17 à 19)
+
+### Douaa — slide 17 : le bilan (45 s)
+
+- « Tout le code des 20 user stories est livré. 34 points sur 59, soit 58 %, sont validés en conditions réelles. »
+- « Déjà démontré : pipeline vert, webhook reçu, image Docker testée, Compose complet, tableau de bord et alertes. »
+- « Reste à valider : Terraform, ECR et S3, le push et le déploiement, Kubernetes, et SonarQube dans Jenkins. »
+- Si le build SonarQube de Safaa est vert avant la soutenance, dire : « SonarQube est maintenant actif dans Jenkins,
+  avec une Quality Gate réussie » et demander à Ibtissam de mettre la slide à jour. Sinon, garder le texte de la slide.
+
+### Slides 18 et 19 (1 min) — À confirmer
+
+Qui présente les difficultés (slide 18) et la conclusion (slide 19) : à décider à la répétition.
 
 ---
 
-## 0. Ibtissam — Introduction (À confirmer)
+## Ce que je dois maîtriser (Douaa)
 
-| Montrer | Commande / page | Résultat attendu |
-|---|---|---|
-| L'application en ligne | `http://<IP-EC2>:3000` (ou local `http://localhost:3000`) | page d'accueil Maison Atlas |
-| Le backlog | `docs/backlog.md` sur GitHub | 20 user stories, responsables, statuts |
-| L'architecture | schéma du rapport (Safaa) | chaîne GitHub → Jenkins → ECR → EC2 → supervision |
-
-## 1. Douaa — Qualité (4 min)
-
-| # | Montrer | Commande / page | Résultat attendu |
-|---|---|---|---|
-| 1 | Règles Git | GitHub : `CONTRIBUTING.md`, onglet *Branches*, une pull request fusionnée | branches `<prénom>/<sujet>`, PR relue |
-| 2 | Lancer les tests | `npm run test:coverage` | `Tests 97 passed`, couverture ≈ 96 % |
-| 3 | Un test parlant | ouvrir `tests/routes.test.ts`, test « prix de la base (jamais celui du navigateur) » | expliquer la règle métier protégée |
-| 4 | Métriques en direct | `curl.exe -s http://localhost:3000/api/metrics \| Select-String "^http_\|^boutique_"` | séries `http_requests_total`, `http_request_errors_total`, etc. |
-| 5 | Le compteur bouge | ouvrir `http://localhost:3000/catalogue`, se connecter avec un mauvais mot de passe, relancer la commande 4 | `boutique_logins_total{result="failure"}` augmente |
-| 6 | SonarQube | `http://localhost:9000/dashboard?id=boutique` | Quality Gate, couverture importée |
-| 7 | Quality Gate dans Jenkins | build Jenkins, étapes *SonarQube* et *Quality Gate* | étapes vertes |
-
-Message clé : « La qualité est vérifiée automatiquement : une Quality Gate en échec arrête le pipeline avant la création de l'image. »
-
-## 2. Ibtissam — CI/CD (À confirmer)
-
-| Montrer | Commande / page | Résultat attendu |
-|---|---|---|
-| Jenkins | `http://localhost:8080`, job `boutique` | historique des builds |
-| Déclenchement | `git push` d'un petit changement sur `main` (via PR fusionnée) | nouveau build lancé par le webhook |
-| Étapes | *Stage View* / Blue Ocean | Install → Qualité → Tests → SonarQube → Quality Gate → Image → Test de fumée → Push ECR |
-| Rapport de tests | onglet *Test Result* du build | 97 tests |
-| Image publiée | artefact `ecr-image.txt` | `<compte>.dkr.ecr.eu-west-3.amazonaws.com/boutique:<tag>` |
-
-## 3. Safaa — Infrastructure AWS (À confirmer)
-
-| Montrer | Commande / page | Résultat attendu |
-|---|---|---|
-| Code Terraform | dossier Terraform du dépôt | ressources ECR, IAM, EC2, état dans S3 |
-| Plan | `terraform plan` | aucun changement si l'infrastructure est à jour |
-| ECR | console AWS → ECR → `boutique` | image avec le tag du build |
-| Webhook | GitHub → *Settings → Webhooks* | dernière livraison en 200 |
-| Déploiement | `http://<IP-EC2>:3000` | la modification visible en ligne |
-
-## 4. Ikrame — Conteneurs et supervision (À confirmer)
-
-| Montrer | Commande / page | Résultat attendu |
-|---|---|---|
-| Dockerfile | `Dockerfile` (multi-étapes) | image légère, port 3000 |
-| Compose | `docker compose up -d` | application + base + Prometheus + Grafana |
-| Kubernetes | `kubectl get pods,svc` | pods `Running` |
-| Prometheus | `http://localhost:9090/targets` | cible `boutique` en **UP** |
-| Grafana | `http://localhost:3001` (port à confirmer) | tableau de bord : requêtes, erreurs, latence |
-| Alerte | règle sur `http_request_errors_total` | alerte visible ou simulée |
-
-## 5. Douaa — Bilan (2 min)
-
-- Vélocité : points prévus / points réalisés (tableau de suivi Scrum).
-- Ce qui a bien marché, ce qui a été difficile (rétrospective réelle de l'équipe).
-- Pistes : tests de bout en bout, PostgreSQL dans le pipeline, analyse SonarQube des pull requests.
-
----
+Hors démonstration, mes autres sujets peuvent venir dans les questions du professeur :
+règles Git et pull requests, API Metrics (`/api/metrics`, format Prometheus, aucune donnée personnelle),
+SonarQube (Quality Gate *Sonar way*, conditions sur le nouveau code). Réponses préparées dans `04-repetition-generale.md`.
 
 ## Points à vérifier avant la présentation
 
-- [ ] Branche `douaa/qualite-metrics` fusionnée dans `main` (sinon présenter depuis la branche)
-- [ ] `npm ci` fait sur le PC de démonstration ; `npm run test:coverage` passe
-- [ ] Application lancée (`npm run dev` ou EC2) et `/api/metrics` répond
-- [ ] SonarQube démarré, analyse **récente** visible, mot de passe admin connu de Douaa
-- [ ] Jenkins démarré, dernier build vert, étapes SonarQube activées (`SONARQUBE_ENABLED=true`)
-- [ ] Prometheus voit la cible `boutique` (UP)
-- [ ] Onglets du navigateur ouverts dans l'ordre du scénario
-- [ ] Captures d'écran de secours prêtes (voir ci-dessous)
-- [ ] Aucun secret visible à l'écran (fichiers `.env`, credentials Jenkins, console AWS)
+- [ ] Présentation à jour (`docs/livrables/presentation-maison-atlas.pdf`) ouverte en plein écran, sur le PC de démonstration
+- [ ] `docker compose up -d --build` lancé 10 min avant ; `docker compose ps` : tous les services en marche
+- [ ] Onglets de la démonstration ouverts dans l'ordre : boutique, Jenkins (*Stage View*), `/api/health`, Grafana, alertes Prometheus
+- [ ] Jenkins : dernier build vert, *Test Result* avec 106 tests (ou le nombre à jour)
+- [ ] Prometheus : cible `boutique` UP ; Grafana : tableau de bord rempli
+- [ ] Captures de secours prêtes (voir ci-dessous)
+- [ ] Aucun secret à l'écran (`.env`, credentials Jenkins, console AWS)
+- [ ] Chiffres de mes slides vérifiés le jour même : `npm run test:coverage` (106 tests, 89,7 %)
 
 ## Solutions de secours
 
 | Si … ne répond pas | Alors |
 |---|---|
-| L'application sur EC2 | montrer l'application locale (`npm run dev`) et la capture de l'application en ligne |
-| `/api/metrics` | montrer le fichier de sortie enregistré et le test `tests/metrics.test.ts` qui passe |
-| SonarQube (démarrage long ~2 min) | le lancer **avant** la séance ; sinon captures du tableau de bord et de la Quality Gate |
-| Jenkins | captures du *Stage View* d'un build réussi et de *Test Result* ; lancer `npm run test:coverage` en direct |
-| AWS (droits, facturation, réseau) | captures de la console ECR/EC2 et sortie de `terraform plan` enregistrée |
-| Prometheus / Grafana | captures du tableau de bord ; `curl` direct sur `/api/metrics` |
-| Le réseau de la salle | tout montrer en local (Docker Desktop) ; prévoir un partage de connexion |
-| Le PC de démonstration | deuxième PC avec le dépôt cloné et `npm ci` déjà fait |
+| La boutique ou la cabine 3D | `docs/livrables/images/capture-accueil.jpg`, `capture-cabine-3d.jpg` |
+| Jenkins | `docs/livrables/images/capture-jenkins-stage-view.png` ; rapport de tests : capture de *Test Result* |
+| `/api/health` | capture de la réponse |
+| L'alerte tarde | `docs/livrables/images/capture-grafana.png` et capture de l'alerte *Firing* ; enchaîner sans attendre |
+| Le PC de démonstration | deuxième PC avec la présentation en PDF et les captures |
+| Le réseau de la salle | tout est local (Docker Desktop) ; la présentation et les captures sont hors ligne |
 
-Dossier de captures proposé : un dossier partagé hors du dépôt (les captures peuvent contenir des identifiants de compte AWS).
+Règle : si une étape de la démonstration bloque plus de 10 s, passer à la capture et continuer.
