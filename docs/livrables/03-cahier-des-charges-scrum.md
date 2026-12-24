@@ -75,12 +75,11 @@ Une user story est **Fini** quand :
 
 | Statut | User stories | Points |
 |---|---|---|
-| Fini | US01, US02, US03, US04, US05, US06, US07, US13, US14, US15, US18, US19, US20 | 34 / 59 |
-| Code livré, validation en cours | US08, US09, US10, US11, US12, US16, US17 | 25 / 59 |
+| Fini | US01, US02, US03, US04, US05, US06, US07, US08, US09, US10, US11, US12, US13, US14, US15, US16, US17, US18, US19, US20 | 59 / 59 |
+| Code livré, validation en cours | — | 0 / 59 |
 
-Le code des 20 user stories est dans `main`. Les 7 restantes attendent leur exécution réelle :
-`terraform apply` sur AWS (US09 à US11), premier push ECR et déploiement (US16, US17), SonarQube activé dans Jenkins (US12)
-et déploiement sur un cluster Kubernetes (US08).
+Les 20 user stories sont terminées. La boutique est en ligne sur AWS depuis le build n° 7,
+et SonarQube est actif dans Jenkins depuis les builds n° 10 et 11 (Quality Gate *Passed*).
 
 ## 8. Risques et décisions
 
