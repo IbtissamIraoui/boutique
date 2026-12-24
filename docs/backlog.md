@@ -21,15 +21,15 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 | US10 | ECR + IAM | Safaa | 2 | H | À faire |
 | US11 | État Terraform dans S3 | Safaa | 2 | M | À faire |
 | US12 | SonarQube | Douaa | 3 | M | À faire |
-| US13 | Installation Jenkins | Ibtissam | 3 | H | En cours |
-| US14 | Jenkinsfile | Ibtissam | 5 | H | En cours |
+| US13 | Installation Jenkins | Ibtissam | 3 | H | Fait |
+| US14 | Jenkinsfile | Ibtissam | 5 | H | Fait |
 | US15 | Webhook GitHub → Jenkins | Safaa | 2 | M | À faire |
 | US16 | Push de l'image vers ECR | Ibtissam | 3 | H | En cours |
 | US17 | Déploiement EC2 | Safaa | 5 | H | À faire |
 | US18 | Prometheus | Ikrame | 3 | M | À faire |
 | US19 | Grafana | Ikrame | 3 | M | À faire |
 | US20 | Alertes | Ikrame | 2 | B | À faire |
-| | **Total** | | **58** | | |
+| | **Total** | | **59** | | |
 
 ## Détail et critères d'acceptation
 
