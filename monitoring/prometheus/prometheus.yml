@@ -1,0 +1,21 @@
+# US18 (Ikrame) — collecte des métriques de l'application toutes les 15 s.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: boutique
+    metrics_path: /api/metrics
+    static_configs:
+      - targets: ["app:3000"] # service « app » de docker-compose.yml
+    # Seulement si METRICS_TOKEN est défini sur l'application (fichier monté, jamais dans Git) :
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/metrics-token
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,34 @@
+# US20 (Ikrame) — règles d'alerte. État visible sur http://localhost:9090/alerts et dans Grafana.
+groups:
+  - name: boutique
+    rules:
+      - alert: BoutiqueInaccessible
+        expr: up{job="boutique"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "La boutique ne répond plus"
+          description: "Prometheus n'arrive plus à lire {{ $labels.instance }} depuis plus d'une minute."
+
+      - alert: BoutiqueTauxErreursEleve
+        expr: |
+          sum(rate(http_request_errors_total{app="boutique"}[5m]))
+            / sum(rate(http_requests_total{app="boutique"}[5m])) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Plus de 5 % des requêtes API échouent"
+          description: "Taux d'erreurs serveur (5xx) sur 5 minutes : {{ $value | humanizePercentage }}."
+
+      - alert: BoutiqueLatenceElevee
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{app="boutique"}[5m])) by (le)) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API lente"
+          description: "95e centile de la latence : {{ $value | humanizeDuration }} (seuil : 1 s)."

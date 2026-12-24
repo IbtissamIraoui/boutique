@@ -1,5 +1,5 @@
-// Pipeline CI/CD de Maison Atlas (US14 + US16).
-// Code → install → lint → typecheck → tests → image Docker → test de fumée → push ECR (main uniquement).
+// Pipeline CI/CD de Maison Atlas (US14 + US16 + US17).
+// Code → install → lint → typecheck → tests → image Docker → test de fumée → push ECR → déploiement EC2 (main uniquement).
 //
 // Paramètres provisoires convenus avec l'équipe (voir docs/backlog.md) :
 //   - Dockerfile à la racine, application sur le port 3000 (Ikrame)
@@ -81,13 +81,39 @@ pipeline {
       }
     }
 
-    // Point d'accroche pour SonarQube (US12, Douaa) : ajouter ici withSonarQubeEnv + waitForQualityGate.
+    // SonarQube (US12, Douaa) : analyse du code + couverture (coverage/lcov.info), puis Quality Gate.
+    // Activée par la variable globale Jenkins SONARQUBE_ENABLED=true une fois le serveur configuré
+    // (serveur « sonarqube » et outil « sonar-scanner » : voir docs/douaa/01-documentation-technique.md).
+    // Quand elle est active, une Quality Gate en échec arrête le pipeline avant l'image Docker.
+    stage('SonarQube') {
+      when { environment name: 'SONARQUBE_ENABLED', value: 'true' }
+      steps {
+        script {
+          def scannerHome = tool 'sonar-scanner'
+          withSonarQubeEnv('sonarqube') {
+            sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectVersion=${env.IMAGE_TAG}"
+          }
+        }
+      }
+    }
+
+    stage('Quality Gate') {
+      when { environment name: 'SONARQUBE_ENABLED', value: 'true' }
+      steps {
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
 
     stage('Build image Docker') {
       when { environment name: 'HAS_DOCKERFILE', value: 'true' }
       steps {
         sh '''
+          # Le serveur EC2 (t3.micro) est en x86 : on force cette architecture,
+          # même si Jenkins tourne sur un Mac Apple Silicon (ARM).
           docker build \
+            --platform linux/amd64 \
             --build-arg APP_VERSION="$IMAGE_TAG" \
             --label org.opencontainers.image.revision="$GIT_COMMIT" \
             -t "$IMAGE" .
@@ -155,6 +181,37 @@ pipeline {
           '''
         }
         archiveArtifacts artifacts: 'ecr-image.txt'
+      }
+    }
+
+    // US17 — déploiement sur l'EC2 créé par Terraform (infra/aws).
+    // Prérequis Jenkins : variable globale EC2_HOST (sortie ec2_public_ip) et
+    // credential SSH « ec2-ssh » (utilisateur ec2-user, clé privée ~/.ssh/boutique-ec2).
+    stage('Déploiement EC2') {
+      when {
+        allOf {
+          environment name: 'HAS_DOCKERFILE', value: 'true'
+          expression { env.EC2_HOST?.trim() }
+          anyOf {
+            branch 'main'
+            expression { env.GIT_BRANCH in ['main', 'origin/main'] }
+            expression { params.FORCE_PUSH }
+          }
+        }
+      }
+      steps {
+        withCredentials([sshUserPrivateKey(credentialsId: 'ec2-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
+          sh '''
+            IMAGE_URI=$(cat ecr-image.txt)
+            OPTS="-i $SSH_KEY -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15"
+            TARGET="$SSH_USER@$EC2_HOST"
+
+            ssh $OPTS "$TARGET" 'mkdir -p ~/boutique'
+            scp $OPTS deploy/docker-compose.yml deploy/deploy.sh "$TARGET:~/boutique/"
+            ssh $OPTS "$TARGET" "bash ~/boutique/deploy.sh '$IMAGE_URI'"
+          '''
+        }
+        echo "Application en ligne : http://${env.EC2_HOST}"
       }
     }
   }

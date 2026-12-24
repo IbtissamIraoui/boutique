@@ -1,0 +1,93 @@
+# US07, US18, US19, US20 (Ikrame) — environnement local complet en une commande :
+#   docker compose up -d --build
+#   Boutique http://localhost:3000 · Prometheus http://localhost:9090 · Grafana http://localhost:3001 (admin / admin)
+#
+# Usage LOCAL uniquement : ports ouverts sur 127.0.0.1 et valeurs par défaut factices, à remplacer dans .env si besoin.
+# La production (EC2) utilise deploy/docker-compose.yml (US17, Safaa).
+name: maison-atlas
+
+x-app: &app
+  image: boutique:local
+  build:
+    context: .
+    args:
+      APP_VERSION: ${APP_VERSION:-local}
+  environment:
+    DATABASE_URL: postgresql://boutique:${POSTGRES_PASSWORD:-boutique-local}@db:5432/boutique?schema=public
+    AUTH_SECRET: ${AUTH_SECRET:-secret-local-de-demonstration-a-ne-pas-utiliser-en-production}
+    # Pas de HTTPS en local : sans cette ligne, certains navigateurs refusent le cookie de session.
+    COOKIE_SECURE: "false"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: boutique
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boutique-local}
+      POSTGRES_DB: boutique
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boutique -d boutique"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Applique les migrations puis le catalogue, et s'arrête. L'application attend sa réussite.
+  migrate:
+    <<: *app
+    command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+    healthcheck:
+      disable: true
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      # 3000 est déjà pris par l'application.
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  prometheus_data:
+  grafana_data:

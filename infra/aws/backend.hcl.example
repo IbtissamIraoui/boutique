@@ -1,0 +1,7 @@
+# Copier en backend.hcl (ignoré par Git) avec le bucket donné par
+# `terraform output -raw backend_hcl` dans infra/bootstrap.
+bucket       = "boutique-tfstate-123456789012"
+key          = "boutique/aws/terraform.tfstate"
+region       = "eu-west-3"
+encrypt      = true
+use_lockfile = true # verrou S3 natif : deux personnes ne peuvent pas appliquer en même temps
