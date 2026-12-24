@@ -164,7 +164,9 @@ Les 4 problèmes restants sont ceux du code d'interface listés ci-dessus.
 **Analyse dans le pipeline Jenkins** (24/12/2026, exécutée par Safaa sur le serveur Jenkins de l'équipe).
 Les étapes SonarQube et Quality Gate ont été activées dans Jenkins. Le build n° 10 a fait la première analyse sur
 ce serveur ; le build n° 11 (version `11-544e3a7`) est **vert de bout en bout** : tests, SonarQube, Quality Gate,
-image Docker, push ECR et déploiement sur l'EC2.
+image Docker, push ECR et déploiement sur l'EC2. Durée totale : 4 min 02 s, dont 12 s pour l'analyse SonarQube et
+moins d'une seconde pour la Quality Gate (le webhook a prévenu Jenkins : statut `PENDING` puis `SUCCESS`,
+« Quality gate is 'OK' »). La construction de l'image Docker reste l'étape la plus longue (3 min 01 s).
 
 | Condition (*Sonar way*, nouveau code) | Seuil | Résultat du build n° 11 |
 |---|---|---|
@@ -180,8 +182,8 @@ Valeurs du **code global** (et non du nouveau code) mesurées par ce build :
 
 | Indicateur (ensemble du code) | Valeur |
 |---|---|
-| Couverture | 89,6 % |
-| Duplications | 0,0 % |
+| Couverture | 89,6 % (sur environ 1 200 lignes à couvrir) |
+| Duplications | 0,0 % (sur environ 5 500 lignes) |
 | Sécurité | note A, 0 problème |
 | Fiabilité | note C, 6 problèmes |
 | Maintenabilité | note A, 4 problèmes |
@@ -234,6 +236,9 @@ Vérifications refaites le 24/12/2026 sur `main` (après la fusion du travail de
 - Les tests utilisent une base simulée : un test d'intégration avec un vrai PostgreSQL (conteneur dans le pipeline)
   vérifierait aussi les migrations.
 - SonarQube Community n'analyse qu'une branche ; l'analyse des pull requests demanderait une édition payante ou SonarCloud.
+- SonarQube Community ne recherche pas les vulnérabilités d'injection (SQL, XSS) : la note de sécurité A ne couvre pas
+  ces failles. La validation des entrées (`lib/validation.ts`, testée) et Prisma (requêtes paramétrées) limitent ce risque.
+- Le serveur SonarQube utilise sa base intégrée, prévue pour l'évaluation : suffisante pour le projet, pas pour une production.
 - La protection de `main` sur GitHub doit être activée par la propriétaire du dépôt.
 
 **Conclusion.** Le projet dispose d'un cadre de collaboration explicite, d'une suite de 106 tests (couverture des lignes
