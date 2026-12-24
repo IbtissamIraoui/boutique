@@ -23,7 +23,7 @@ L'image (`jenkins/Dockerfile`) ajoute à Jenkins LTS :
 
 | Outil | Usage dans le pipeline |
 |---|---|
-| Node.js 20 | `npm ci`, lint, typecheck, tests |
+| Node.js 22 | `npm ci`, lint, typecheck, tests, analyse SonarQube |
 | Docker CLI | build et test de l'image (démon de l'hôte via `/var/run/docker.sock`) |
 | AWS CLI v2 | connexion à ECR et push |
 
