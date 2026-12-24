@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
+import { Niche } from "@/components/ui/niche";
 
 type Mode = "login" | "register";
 
-const field =
-  "mt-1.5 w-full rounded-xl border border-border bg-white px-4 py-3 text-sm outline-none transition focus:border-foreground focus:ring-4 focus:ring-foreground/5";
+const field = "champ";
 
 /** Ne garde que les chemins internes (évite une redirection ouverte vers un autre site). */
 const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/compte");
@@ -49,16 +49,16 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate={false}>
       {!isLogin && (
-        <label className="block text-sm font-medium">
+        <label className="block text-[15px]">
           Nom complet
           <input name="name" required minLength={2} autoComplete="name" className={field} />
         </label>
       )}
-      <label className="block text-sm font-medium">
+      <label className="block text-[15px]">
         E-mail
         <input name="email" type="email" required autoComplete="email" className={field} />
       </label>
-      <label className="block text-sm font-medium">
+      <label className="block text-[15px]">
         Mot de passe
         <input
           name="password"
@@ -68,11 +68,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
           autoComplete={isLogin ? "current-password" : "new-password"}
           className={field}
         />
-        {!isLogin && <span className="mt-1.5 block text-xs font-normal text-muted">8 caractères minimum, avec au moins une lettre et un chiffre.</span>}
+        {!isLogin && <span className="mt-1.5 block text-sm text-muted">8 caractères minimum, avec au moins une lettre et un chiffre.</span>}
       </label>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="erreur">
           {error}
         </p>
       )}
@@ -80,14 +80,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-full bg-foreground py-3.5 text-sm font-medium text-background transition hover:opacity-90 disabled:opacity-60"
+        className="btn-achat w-full"
       >
         {pending ? "Un instant…" : isLogin ? "Se connecter" : "Créer mon compte"}
       </button>
 
-      <p className="text-center text-sm text-muted">
+      <p className="pt-2 text-center text-[15px] text-muted">
         {isLogin ? "Pas encore de compte ? " : "Déjà client ? "}
-        <Link href={other} className="font-medium text-foreground underline underline-offset-4">
+        <Link href={other} className="text-terre-fonce underline underline-offset-4">
           {isLogin ? "Créer un compte" : "Se connecter"}
         </Link>
       </p>
@@ -95,20 +95,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
   );
 }
 
-/** Mise en page commune : photo d'ambiance à gauche, formulaire à droite. */
+/** Mise en page commune : la cabine à gauche, le formulaire à droite. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 px-6 py-12 lg:grid-cols-2">
-      <div className="relative hidden h-[560px] overflow-hidden rounded-[2rem] bg-[#e9dcc7] lg:block">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#f7ecdc,transparent_60%),radial-gradient(ellipse_at_80%_90%,#d4b892,transparent_55%)]" />
-        <p className="absolute left-10 top-10 text-xs uppercase tracking-[0.3em] text-stone-600">Maison Atlas</p>
-        <p className="absolute bottom-10 left-10 right-10 font-serif text-4xl leading-tight text-stone-800">
-          Des essentiels bien coupés, à essayer avant d’acheter.
-        </p>
+    <div className="grid lg:min-h-[calc(100svh-8.5rem)] lg:grid-cols-2">
+      <div className="mur hidden items-end justify-center px-10 pt-12 lg:flex">
+        <Niche border className="w-[min(22rem,40vh)] !aspect-[23/40]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/cabine-homme.webp" alt="" className="absolute inset-x-0 bottom-0 h-[86%] w-full object-contain object-bottom" />
+        </Niche>
       </div>
-      <div className="mx-auto w-full max-w-sm">
-        <h1 className="font-serif text-4xl tracking-tight">{title}</h1>
-        <p className="mb-8 mt-2 text-sm text-muted">{subtitle}</p>
+      <div className="mx-auto flex w-full max-w-md flex-col justify-center px-6 py-16">
+        <h1 className="titre">{title}</h1>
+        <p className="mb-9 mt-4 text-lg leading-relaxed text-muted">{subtitle}</p>
         {children}
       </div>
     </div>

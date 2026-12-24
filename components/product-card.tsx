@@ -1,35 +1,29 @@
 import Link from "next/link";
-import { formatPrice, isPhoto, type Product } from "@/lib/products";
+import { displayName, formatPrice, isPhoto, type Product } from "@/lib/products";
 
 export function ProductCard({ product: p }: { product: Product }) {
   // Les vraies photos remplissent le cadre ; les détourages restent entiers avec une marge.
-  const fit = isPhoto(p) ? "object-cover" : "object-contain p-4";
+  const fit = isPhoto(p) ? "object-cover" : "object-contain object-top px-5 pt-5";
   return (
-    <div className="group flex flex-col rounded-2xl border border-border bg-card p-4 transition hover:shadow-md">
-      <Link href={`/produit/${p.id}`} className="block">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-background">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img style={{ objectPosition: p.focus }} src={p.image} alt={p.name} loading="lazy" className={`absolute inset-0 h-full w-full ${fit} transition duration-300 ${p.backImage ? "group-hover:opacity-0" : "group-hover:scale-105"}`} />
-          {p.backImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img style={{ objectPosition: p.focus }} src={p.backImage} alt="" loading="lazy" className={`absolute inset-0 h-full w-full ${fit} opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
-          )}
-        </div>
-        <div className="mt-3 flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-medium">{p.name}</h3>
-            <p className="text-xs text-muted">{p.category}</p>
-          </div>
-          <p className="text-sm font-medium">{formatPrice(p.price)}</p>
-        </div>
-      </Link>
-      <Link
-        href={`/essayage?product=${p.id}`}
-        aria-label={`Essayer ${p.name} sur le mannequin`}
-        className="mt-3 rounded-full border border-border px-3 py-1.5 text-center text-xs font-medium text-muted transition hover:border-foreground hover:text-foreground"
-      >
-        Essayer sur le mannequin
-      </Link>
-    </div>
+    <article className="group relative flex flex-col">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-[#e4e0d1]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img style={{ objectPosition: p.focus }} src={p.image} alt="" loading="lazy" className={`absolute inset-0 size-full ${fit} transition duration-300 ${p.backImage ? "group-hover:opacity-0" : "group-hover:scale-[1.03]"}`} />
+        {p.backImage && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img style={{ objectPosition: p.focus }} src={p.backImage} alt="" loading="lazy" className={`absolute inset-0 size-full ${fit} opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
+        )}
+      </div>
+      <h3 className="mt-4 font-serif text-[1.35rem] leading-tight">
+        {/* Toute la carte mène à la fiche ; « Essayer » reste cliquable au-dessus. */}
+        <Link href={`/produit/${p.id}`} className="after:absolute after:inset-0">{displayName(p)}</Link>
+      </h3>
+      <div className="mt-1.5 flex items-center justify-between gap-3 text-[15px]">
+        <p className="tabular-nums">{formatPrice(p.price)}</p>
+        <Link href={`/essayage?product=${p.id}`} aria-label={`Essayer ${p.name} en cabine`} className="relative z-10 -my-2 py-2 text-terre-fonce underline underline-offset-4 hover:text-terre">
+          Essayer
+        </Link>
+      </div>
+    </article>
   );
 }

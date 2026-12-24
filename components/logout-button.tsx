@@ -12,7 +12,7 @@ export function LogoutButton() {
         router.replace("/");
         router.refresh();
       }}
-      className="rounded-full border border-border px-5 py-2.5 text-sm font-medium transition hover:bg-foreground hover:text-background"
+      className="btn-second"
     >
       Se déconnecter
     </button>

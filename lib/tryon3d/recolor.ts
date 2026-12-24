@@ -44,10 +44,56 @@ export function prepareGarment(color: Uint8ClampedArray, mask: Uint8ClampedArray
   return { base: color, kind, lum, meanFabric: cntF ? sumF / cntF : 128, meanTrim: cntT ? sumT / cntT : 180 };
 }
 
+/**
+ * Referme l'encolure : la peau du décolleté peinte dans la texture du corps devient du tissu,
+ * pour les vêtements à col (chemise, polo). On part de `seed` (fractions de la texture) et on remplit
+ * jusqu'au vêtement ou au vide. Sans décolleté à cet endroit, le masque est rendu tel quel.
+ */
+export function closeNeck(mask: GarmentMask, size: number, seed: { x: number; y: number }): GarmentMask {
+  const kind = mask.kind.slice(), lum = mask.lum.slice();
+  // Luminosité du tissu juste autour, pour que le raccord ne se voie pas.
+  let sum = 0, count = 0;
+  for (let k = 0; k < 360; k++) {
+    for (const d of [0.075, 0.085, 0.095]) {
+      const a = (k / 180) * Math.PI;
+      const i = Math.floor((seed.y + Math.sin(a) * d) * size) * size + Math.floor((seed.x + Math.cos(a) * d) * size);
+      if (kind[i] === Kind.Fabric) { sum += lum[i]; count++; }
+    }
+  }
+  const around = count ? sum / count : mask.meanFabric;
+  // Léger grain : une zone parfaitement unie se verrait au milieu du tissu photographié.
+  const grain = (i: number) => 0.94 + 0.12 * Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+  const free = (i: number) => kind[i] === Kind.Other && mask.base[i * 4] + mask.base[i * 4 + 1] + mask.base[i * 4 + 2] > 12;
+  const stack = [Math.floor(seed.y * size) * size + Math.floor(seed.x * size)];
+  while (stack.length) {
+    const i = stack.pop()!;
+    if (i < 0 || i >= kind.length || !free(i)) continue;
+    kind[i] = Kind.Fabric;
+    lum[i] = around * grain(i);
+    const x = i % size;
+    if (x > 0) stack.push(i - 1);
+    if (x < size - 1) stack.push(i + 1);
+    stack.push(i - size, i + size);
+  }
+  // Le liseré de l'ancienne encolure se fond dans le tissu.
+  const r = 0.1 * size, cx = seed.x * size, cy = seed.y * size;
+  for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(size, cy + r); y++) {
+    for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(size, cx + r); x++) {
+      const i = y * size + x;
+      if (kind[i] === Kind.Trim) { kind[i] = Kind.Fabric; lum[i] = around * grain(i); }
+    }
+  }
+  return { ...mask, kind, lum };
+}
+
 export const hexToRgb = (hex: string): [number, number, number] => {
   const v = parseInt(hex.replace("#", ""), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 };
+
+/** Couleur à mi-chemin entre une couleur hexadécimale et une couleur RVB. */
+export const mixHex = (hex: string, rgb: readonly [number, number, number]) =>
+  "#" + hexToRgb(hex).map((c, i) => Math.round((c + rgb[i]) / 2).toString(16).padStart(2, "0")).join("");
 
 /** Écrit dans `out` (RGBA, même taille) la texture recolorée avec la couleur du produit. */
 export function recolor(mask: GarmentMask, hex: string, out: Uint8ClampedArray) {

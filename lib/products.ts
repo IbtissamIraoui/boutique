@@ -1,4 +1,6 @@
 import type { GarmentType } from "@/lib/tryon3d/body-config";
+import type { CollarStyle } from "@/lib/tryon3d/collar";
+import type { Weave } from "@/lib/tryon3d/surface";
 
 export type Product = {
   id: string;
@@ -21,6 +23,10 @@ export type Product = {
   kind?: "tee" | "knit" | "hoodie" | "shirt";
   /** Modèle de vêtement utilisé par l'essayage 3D (voir lib/tryon3d/body-config.ts). Absent : pas d'essayage. */
   garment?: GarmentType;
+  /** Tissu montré en cabine, s'il diffère de l'habituel pour ce vêtement (ex. un cardigan en maille). */
+  weave?: Weave;
+  /** Col modélisé en 3D dans la cabine. */
+  collar?: CollarStyle;
 };
 
 /** Rayons de la boutique, chacun regroupant une ou plusieurs catégories. */
@@ -44,6 +50,9 @@ export const sizeLabel = (p: Product) =>
   p.category === "Chaussures" ? "Pointure" : p.sizes.length === 1 ? "Taille unique" : "Taille";
 
 /** Vraie photo (avec décor) plutôt qu'un détourage sur fond transparent : elle remplit le cadre. */
+/** Nom pour l'affichage : en cas de retour à la ligne, le point reste avec le premier mot. */
+export const displayName = (p: Product) => p.name.replace(" · ", "\u00a0· ");
+
 export const isPhoto = (p: Product) => p.image.startsWith("https://images.unsplash.com/");
 
 /** Libellés des deux vues de la fiche produit. */
@@ -77,7 +86,7 @@ export const PRODUCTS: Product[] = [
     sideImage: cdn("b3/b3b6984ea94b8b8cd19fb15387e89dca457ac0f947115c2a54a33217e4fb4571"), kind: "tee",
   },
   {
-    id: "oxford-ciel", garment: "shirt", name: "Chemise Oxford · Ciel", price: 740, color: "#A3D3EB", colorName: "Bleu ciel",
+    id: "oxford-ciel", garment: "shirt", collar: "chemise", name: "Chemise Oxford · Ciel", price: 740, color: "#A3D3EB", colorName: "Bleu ciel",
     category: "Chemises", description: "Oxford bleu pâle, col boutonné et petite broderie discrète.",
     details: ["Coton Oxford", "Col boutonné", "Poche poitrine"], sizes: SIZES,
     image: cdn("47/470a7723cef068f81e8a4c09d1ab3f8630c61b734c2168b10f3858e45efbf31f"),
@@ -85,7 +94,7 @@ export const PRODUCTS: Product[] = [
     sideImage: cdn("59/5984d5ca60fd1aeee7e688ec33c2219a1c537fcde90d2accab813c13985f8632"), kind: "shirt",
   },
   {
-    id: "cardigan-olive", garment: "sweater", name: "Cardigan en maille · Olive", price: 960, color: "#758151", colorName: "Olive",
+    id: "cardigan-olive", garment: "sweater", weave: "maille", name: "Cardigan en maille · Olive", price: 960, color: "#758151", colorName: "Olive",
     category: "Mailles", description: "Cardigan en laine épaisse, boutons en bois et finitions côtelées.",
     details: ["Laine d'agneau", "Boutons en bois", "Col V"], sizes: SIZES,
     image: cdn("58/581b13c5ca241c653dc94d2c8048c92a60f022cfbaaf153261076d3a6655827e"),
@@ -109,7 +118,7 @@ export const PRODUCTS: Product[] = [
     sideImage: cdn("59/591872e42b483c43c1cd08a3ac4d7d40c0b5fa2bc585a36096faded2e696e84e"), kind: "knit",
   },
   {
-    id: "polo-foret", garment: "tshirt", name: "Polo piqué · Forêt", price: 620, color: "#185B37", colorName: "Vert forêt",
+    id: "polo-foret", garment: "tshirt", collar: "polo", name: "Polo piqué · Forêt", price: 620, color: "#185B37", colorName: "Vert forêt",
     category: "T-shirts", description: "Polo piqué vert forêt avec broderie couleur os.",
     details: ["Maille piquée", "Patte à 2 boutons", "Brodé"], sizes: SIZES,
     image: cdn("19/19fe43cb681195ae227e3164088d86a07a1b6e33cc54c6e35637374736a16894"),

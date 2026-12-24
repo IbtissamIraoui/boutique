@@ -6,10 +6,12 @@ import { useLoader } from "@react-three/fiber";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { suspend } from "suspend-react";
 import type { GarmentType } from "@/lib/tryon3d/body-config";
-import { avatarDir, avatarFbx, FABRIC, FRONT, HOOD_SCALE, POSE, SLEEVE, type Gender, type Sleeve } from "@/lib/tryon3d/avatar-assets";
-import { extractPrint, PRINT_OPTIONS, type PrintKind } from "@/lib/tryon3d/print";
+import { avatarDir, avatarFbx, FABRIC, FRONT, HOOD_SCALE, NECK_SEED, POSE, PRINT_FIT, SLEEVE, type Gender, type Sleeve } from "@/lib/tryon3d/avatar-assets";
+import { extractPrint, placePrint, PRINT_OPTIONS, type PrintKind } from "@/lib/tryon3d/print";
+import { buildCollar, buildYoke, measureNeck, type CollarStyle } from "@/lib/tryon3d/collar";
 import { easeMap, easeOffsets } from "@/lib/tryon3d/ease";
-import { prepareGarment, prepareLegs, recolor, recolorLegs, type GarmentMask, type LegsMask } from "@/lib/tryon3d/recolor";
+import { closeNeck, prepareGarment, prepareLegs, recolor, recolorLegs, mixHex, type GarmentMask, type LegsMask } from "@/lib/tryon3d/recolor";
+import { bodyShader, skinShader, WEAVES, WEAVE_OF, zoneTexture, type Weave } from "@/lib/tryon3d/surface";
 
 /** Les textures .tga référencées dans les FBX Rocketbox ne sont pas servies : nos matériaux les remplacent. */
 const skipTga = (loader: FBXLoader) => {
@@ -33,8 +35,10 @@ async function readImage(url: string) {
 
 const readPixels = async (url: string) => (await readImage(url)).data;
 
+type Print = { canvas: HTMLCanvasElement; pixels: NonNullable<ReturnType<typeof extractPrint>> };
+
 /** Logo et détails de la photo produit, sous forme de toile transparente (null si rien à plaquer). */
-function usePrint(image: string | undefined, kind: PrintKind): HTMLCanvasElement | null {
+function usePrint(image: string | undefined, kind: PrintKind): Print | null {
   return suspend(async () => {
     if (!image) return null;
     try {
@@ -47,7 +51,7 @@ function usePrint(image: string | undefined, kind: PrintKind): HTMLCanvasElement
       const id = ctx.createImageData(out.width, out.height);
       id.data.set(out.data);
       ctx.putImageData(id, 0, 0);
-      return c;
+      return { canvas: c, pixels: out };
     } catch {
       return null; // photo indisponible : vêtement uni
     }
@@ -55,12 +59,14 @@ function usePrint(image: string | undefined, kind: PrintKind): HTMLCanvasElement
 }
 
 /** Texture du corps + masque du vêtement, préparés une fois par personne et longueur de manche. */
-function useGarmentMask(gender: Gender, sleeve: Sleeve): GarmentMask & { size: number } {
+function useGarmentMask(gender: Gender, sleeve: Sleeve, closed: boolean): GarmentMask & { size: number } {
   return suspend(async () => {
     const dir = avatarDir(gender);
     const [color, mask] = await Promise.all([readPixels(`${dir}body-${sleeve}.webp`), readPixels(`${dir}mask-${sleeve}.png`)]);
-    return { ...prepareGarment(color, mask), size: Math.round(Math.sqrt(color.length / 4)) };
-  }, ["garment", gender, sleeve]);
+    const size = Math.round(Math.sqrt(color.length / 4));
+    const garment = prepareGarment(color, mask);
+    return { ...(closed ? closeNeck(garment, size, NECK_SEED) : garment), size };
+  }, ["garment", gender, sleeve, closed]);
 }
 
 /** Pantalon et chaussures peints dans la même texture (masque scripts/avatar/build_leg_masks.py). */
@@ -89,8 +95,8 @@ function useStaticTextures(gender: Gender) {
 }
 
 /** Une toile (canvas) par personne et longueur de manche, recolorée à chaque changement de produit. */
-function useBodyTexture(gender: Gender, sleeve: Sleeve, color: string, print: HTMLCanvasElement | null, pants?: string, shoes?: string) {
-  const mask = useGarmentMask(gender, sleeve);
+function useBodyTexture(gender: Gender, sleeve: Sleeve, closed: boolean, color: string, print: Print | null, pants?: string, shoes?: string) {
+  const mask = useGarmentMask(gender, sleeve, closed);
   const legs = useLegsMask(gender, sleeve);
   const target = React.useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -109,8 +115,9 @@ function useBodyTexture(gender: Gender, sleeve: Sleeve, color: string, print: HT
     recolorLegs(legs, target.image.data, pants, shoes);
     target.ctx.putImageData(target.image, 0, 0);
     if (print) {
-      const f = FRONT[gender], n = mask.size;
-      target.ctx.drawImage(print, f.x0 * n, f.y0 * n, (f.x1 - f.x0) * n, (f.y1 - f.y0) * n);
+      const n = mask.size, fit = PRINT_FIT[gender];
+      const at = placePrint(print.pixels, FRONT[gender], fit.scale, fit.lift);
+      target.ctx.drawImage(print.canvas, at.x * n, at.y * n, at.w * n, at.h * n);
     }
     target.texture.needsUpdate = true;
   }, [mask, legs, color, pants, shoes, target, print, gender]);
@@ -126,8 +133,8 @@ const EASE_SIZE = 128;
  * Décalage « ampleur » de chaque sommet du corps (où et dans quelle direction décoller le tissu),
  * posé comme attribut `aEase` sur la géométrie. Recalculé quand la longueur de manche change.
  */
-function useEase(fbx: THREE.Group, gender: Gender, sleeve: Sleeve, body: THREE.Material) {
-  const mask = useGarmentMask(gender, sleeve);
+function useEase(fbx: THREE.Group, gender: Gender, sleeve: Sleeve, closed: boolean, body: THREE.Material) {
+  const mask = useGarmentMask(gender, sleeve, closed);
   React.useLayoutEffect(() => {
     // Pixels du corps : tout ce qui n'est pas le noir des vides entre morceaux de texture.
     const used = new Uint8Array(mask.kind.length);
@@ -135,7 +142,7 @@ function useEase(fbx: THREE.Group, gender: Gender, sleeve: Sleeve, body: THREE.M
     const map = easeMap(mask.kind, used, mask.size, EASE_SIZE);
     fbx.traverse((o) => {
       const mesh = o as THREE.SkinnedMesh;
-      if (!mesh.isSkinnedMesh) return;
+      if (!mesh.isSkinnedMesh || mesh.name === FRINGE) return; // la frange partage la géométrie du corps
       const g = mesh.geometry;
       // Seuls les sommets du corps (pas la tête ni les cheveux, qui ont leurs propres UV).
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -151,30 +158,44 @@ function useEase(fbx: THREE.Group, gender: Gender, sleeve: Sleeve, body: THREE.M
   }, [fbx, mask, body]);
 }
 
-/**
- * Décolle le vêtement du corps : avant le squelette, chaque sommet est poussé de `aEase` × `uEase` cm.
- * La tête et les cheveux n'ont pas d'ampleur (attribut nul).
- */
-function addEase(material: THREE.MeshPhysicalMaterial) {
-  const uniforms = { uEase: { value: 0 } };
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = "uniform float uEase;\nattribute vec3 aEase;\n" + shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\n  transformed += aEase * uEase;",
-    );
-  };
-  material.customProgramCacheKey = () => "body-ease";
-  return uniforms;
+/** Carte des matières (haut, pantalon, chaussures, peau) de la texture du corps. */
+function useZones(gender: Gender, sleeve: Sleeve, closed: boolean) {
+  const mask = useGarmentMask(gender, sleeve, closed);
+  const legs = useLegsMask(gender, sleeve);
+  const zones = React.useMemo(() => zoneTexture(mask, legs, mask.size), [mask, legs]);
+  React.useEffect(() => () => zones.dispose(), [zones]);
+  return zones;
 }
 
-export function Avatar({ gender, garment, color, image, kind = "tee", pants, shoes, cap }: {
+const HAIR = { side: THREE.DoubleSide, roughness: 0.85, envMapIntensity: 0.7, color: "#fff0e2" };
+const FRINGE = "hair-fringe";
+const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
+
+/** Copie du maillage (même géométrie, même squelette) qui ne dessine que la frange des cheveux. */
+function addFringe(mesh: THREE.SkinnedMesh, hair: THREE.Material, fringe: THREE.Material) {
+  const only = (m: THREE.Material) => (m === hair ? fringe : HIDDEN);
+  const copy = new THREE.SkinnedMesh(mesh.geometry, Array.isArray(mesh.material) ? mesh.material.map(only) : only(mesh.material));
+  copy.name = FRINGE;
+  copy.position.copy(mesh.position);
+  copy.quaternion.copy(mesh.quaternion);
+  copy.scale.copy(mesh.scale);
+  copy.bind(mesh.skeleton, mesh.bindMatrix);
+  copy.frustumCulled = false;
+  copy.renderOrder = 1;
+  mesh.parent!.add(copy);
+}
+
+export function Avatar({ gender, garment, color: siteColor, image, kind = "tee", weave, collar, pants, shoes, cap }: {
   gender: Gender;
   garment: GarmentType;
   color: string;
   /** Photo de face du produit : son logo et ses détails sont plaqués sur le vêtement. */
   image?: string;
   kind?: PrintKind;
+  /** Motif du tissu, quand il diffère de l'habituel pour ce vêtement. */
+  weave?: Weave;
+  /** Col modélisé en 3D (chemise, polo). */
+  collar?: CollarStyle;
   /** Couleurs du pantalon, des chaussures et de la casquette portés (absents : tenue d'origine, tête nue). */
   pants?: string;
   shoes?: string;
@@ -183,16 +204,25 @@ export function Avatar({ gender, garment, color, image, kind = "tee", pants, sho
   const fbx = useLoader(FBXLoader, avatarFbx(gender), skipTga);
   const sleeve = SLEEVE[garment];
   const tex = useStaticTextures(gender);
-  const print = usePrint(image, kind);
-  const body = useBodyTexture(gender, sleeve, color, print, pants, shoes);
+  const print = usePrint(image, collar === "polo" ? "polo" : kind);
+  // Teinte à mi-chemin entre la couleur du site et le tissu réellement photographié.
+  const color = React.useMemo(() => (print ? mixHex(siteColor, print.pixels.fabric) : siteColor), [print, siteColor]);
+  const zones = useZones(gender, sleeve, !!collar);
+  const body = useBodyTexture(gender, sleeve, !!collar, color, print, pants, shoes);
 
   const materials = React.useMemo(() => {
     const m = {
       body: new THREE.MeshPhysicalMaterial({ name: "body", roughness: 0.8, sheenRoughness: 0.8 }),
-      head: new THREE.MeshPhysicalMaterial({ name: "head", map: tex.head, normalMap: tex.headN, roughness: 0.55 }),
-      hair: new THREE.MeshStandardMaterial({ name: "hair", map: tex.opacity, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.65 }),
+      head: new THREE.MeshPhysicalMaterial({ name: "head", map: tex.head, normalMap: tex.headN, roughness: 0.5, specularIntensity: 0.8 }),
+      // Cheveux en deux couches : un cœur opaque, puis une frange transparente qui adoucit le bord des mèches.
+      hair: new THREE.MeshStandardMaterial({ name: "hair", map: tex.opacity, ...HAIR, alphaTest: 0.6 }),
+      fringe: new THREE.MeshStandardMaterial({ name: "fringe", map: tex.opacity, ...HAIR, transparent: true, alphaTest: 0.03, depthWrite: false }),
     };
-    const easeUniforms = addEase(m.body);
+    const bodyUniforms = bodyShader(m.body);
+    skinShader(m.head);
+    const meshes: THREE.SkinnedMesh[] = [];
+    fbx.traverse((o) => { if (o.name === FRINGE) meshes.push(o as THREE.SkinnedMesh); });
+    meshes.splice(0).forEach((o) => o.removeFromParent()); // le modèle est en cache : frange d'un passage précédent
     fbx.traverse((o) => {
       const mesh = o as THREE.SkinnedMesh;
       // Uniquement le corps : la capuche (enfant du modèle) garde ses propres matériaux.
@@ -209,11 +239,13 @@ export function Avatar({ gender, garment, color, image, kind = "tee", pants, sho
       mesh.receiveShadow = false;
       // Les boîtes englobantes ne suivent pas la peau animée : on évite que l'avatar disparaisse.
       mesh.frustumCulled = false;
+      meshes.push(mesh);
     });
-    return { ...m, easeUniforms };
+    meshes.forEach((mesh) => addFringe(mesh, m.hair, m.fringe));
+    return { ...m, bodyUniforms };
   }, [fbx, tex]);
 
-  useEase(fbx, gender, sleeve, materials.body);
+  useEase(fbx, gender, sleeve, !!collar, materials.body);
 
   React.useLayoutEffect(() => {
     const fabric = FABRIC[garment];
@@ -222,9 +254,11 @@ export function Avatar({ gender, garment, color, image, kind = "tee", pants, sho
     mat.normalMap = tex.normal[sleeve];
     mat.sheen = fabric.sheen;
     mat.sheenColor.set(color).lerp(new THREE.Color("#ffffff"), 0.35);
-    materials.easeUniforms.uEase.value = fabric.ease;
+    materials.bodyUniforms.uEase.value = fabric.ease;
+    materials.bodyUniforms.uZones.value = zones;
+    materials.bodyUniforms.uWeave.value = WEAVES[weave ?? WEAVE_OF[garment]];
     mat.needsUpdate = true;
-  }, [materials, body, tex, sleeve, garment, color]);
+  }, [materials, body, tex, zones, sleeve, garment, weave, color]);
 
   React.useLayoutEffect(() => {
     const pose = POSE[gender];
@@ -239,7 +273,8 @@ export function Avatar({ gender, garment, color, image, kind = "tee", pants, sho
   return (
     <primitive object={fbx} scale={0.01}>
       {garment === "hoodie" && <Hood fbx={fbx} color={color} scale={HOOD_SCALE[gender]} ease={FABRIC.hoodie.ease} />}
-      {cap && <Cap fbx={fbx} head={materials.head} hair={materials.hair} color={cap} />}
+      {collar && <Collar fbx={fbx} body={materials.body} head={materials.head} style={collar} color={color} scale={COLLAR_SCALE[gender]} fabric={FABRIC[garment]} />}
+      {cap && <Cap fbx={fbx} head={materials.head} hair={materials.hair} fringe={materials.fringe} color={cap} />}
     </primitive>
   );
 }
@@ -342,6 +377,122 @@ function Hood({ fbx, color, scale, ease }: { fbx: THREE.Group; color: string; sc
   );
 }
 
+const COLLAR_SCALE: Record<Gender, number> = { femme: 0.84, homme: 1 };
+
+/** Triangles du modèle (repère du modèle, cm) peints avec `body` ou `head`. */
+function trianglesOf(root: THREE.Object3D, body: THREE.Material, head: THREE.Material) {
+  const points: number[] = [], isBody: number[] = [];
+  const v = new THREE.Vector3(), m = new THREE.Matrix4();
+  root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  root.traverse((o) => {
+    const mesh = o as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh || mesh.name === FRINGE || !Array.isArray(mesh.material)) return;
+    const g = mesh.geometry, pos = g.attributes.position, index = g.index?.array;
+    m.multiplyMatrices(toRoot, mesh.matrixWorld);
+    for (const grp of g.groups) {
+      const mat = mesh.material[grp.materialIndex ?? 0];
+      if (mat !== body && mat !== head) continue;
+      for (let k = grp.start; k < grp.start + grp.count; k++) {
+        v.fromBufferAttribute(pos, index ? index[k] : k).applyMatrix4(m);
+        points.push(v.x, v.y, v.z);
+        if (k % 3 === 0) isBody.push(mat === body ? 1 : 0);
+      }
+    }
+  });
+  return { points: new Float32Array(points), isBody: new Uint8Array(isBody) };
+}
+
+/** Surpiqûres le long du bord du col (blanc = couleur du tissu). */
+function collarStitching() {
+  const c = document.createElement("canvas");
+  c.width = 2048;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  // Grain du tissu, comme sur le reste du vêtement.
+  for (let i = 0; i < 26000; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${(((i * 7919) % 97) / 97) * 0.09})`;
+    ctx.fillRect((i * 1277) % c.width, (i * 3571 + ((i * i) % 211)) % c.height, 3, 2);
+  }
+  // Léger ombrage dans le pli du haut.
+  const fold = ctx.createLinearGradient(0, 0, 0, 60);
+  fold.addColorStop(0, "rgba(0,0,0,0.10)");
+  fold.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = fold;
+  ctx.fillRect(0, 0, c.width, 60);
+  ctx.strokeStyle = "rgba(0,0,0,0.26)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([11, 5]);
+  const y = c.height * 0.9;
+  ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(c.width - 18, y); ctx.stroke();
+  for (const x of [18, c.width - 18]) { ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x, y); ctx.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.flipY = false;
+  return t;
+}
+
+/** Col de chemise ou de polo, ajusté au cou et aux épaules de l'avatar (forme : lib/tryon3d/collar.ts). */
+function Collar({ fbx, body, head, style, color, scale, fabric }: {
+  fbx: THREE.Group; body: THREE.Material; head: THREE.Material;
+  style: CollarStyle; color: string; scale: number; fabric: { roughness: number; sheen: number; ease: number };
+}) {
+  const { roughness, sheen, ease } = fabric;
+  const parts = React.useMemo(() => {
+    const { points, isBody } = trianglesOf(fbx, body, head);
+    const neck = bone(fbx, "Bip01_Neck");
+    const profile = measureNeck(points, isBody, neck);
+    const mesh = buildCollar(profile, neck.z, style, scale, ease);
+    const yoke = buildYoke(profile, neck.z, ease);
+    const geometry = (m: { positions: Float32Array; uvs: Float32Array; index: number[] }) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(m.positions, 3));
+      g.setAttribute("uv", new THREE.BufferAttribute(m.uvs, 2));
+      g.setIndex(m.index);
+      g.computeVertexNormals();
+      return g;
+    };
+    const out = (p: [number, number, number]) => ({ position: p, rotation: [Math.PI / 2 - 0.35, 0, -Math.atan2(p[0], p[2] - neck.z)] as [number, number, number] });
+    const shadow = new THREE.BufferGeometry();
+    shadow.setAttribute("position", new THREE.BufferAttribute(mesh.shadow.positions, 3));
+    const rgba = new Float32Array(mesh.shadow.alpha.length * 4);
+    mesh.shadow.alpha.forEach((a, i) => { rgba[i * 4 + 3] = a; });
+    shadow.setAttribute("color", new THREE.BufferAttribute(rgba, 4));
+    shadow.setIndex(mesh.shadow.index);
+    return {
+      shadow,
+      pieces: [geometry(mesh), ...(yoke ? [geometry(yoke)] : [])],
+      stitches: collarStitching(),
+      buttons: [mesh.buttons.band, ...(style === "chemise" ? mesh.buttons.tips : [mesh.buttons.placket])].map(out),
+    };
+  }, [fbx, body, head, style, scale, ease]);
+  React.useEffect(() => () => { parts.pieces.forEach((g) => g.dispose()); parts.shadow.dispose(); parts.stitches.dispose(); }, [parts]);
+
+  // Le haut du buste est un peu plus clair que la couleur moyenne dans la texture du corps : on s'y accorde.
+  const cloth = new THREE.Color(color).multiplyScalar(1.12);
+  return (
+    <group>
+      {parts.pieces.map((g, i) => (
+      <mesh key={i} geometry={g} castShadow>
+        <meshPhysicalMaterial color={cloth} emissive={cloth} emissiveIntensity={i ? 0.2 : 0.12} map={parts.stitches} roughness={roughness} sheen={sheen} sheenRoughness={0.8} sheenColor={color} side={THREE.DoubleSide} />
+      </mesh>
+      ))}
+      <mesh geometry={parts.shadow} renderOrder={1}>
+        <meshBasicMaterial vertexColors transparent opacity={0.5} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      {parts.buttons.map((b, i) => (
+        <mesh key={i} position={b.position} rotation={b.rotation}>
+          <cylinderGeometry args={[0.5, 0.5, 0.18, 20]} />
+          <meshStandardMaterial color="#efe6d6" roughness={0.45} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Boîte englobante (repère du modèle, cm) des sommets peints avec l'un des matériaux donnés. */
 function boundsOf(root: THREE.Object3D, materials: THREE.Material[]) {
   const box = new THREE.Box3();
@@ -365,10 +516,41 @@ function boundsOf(root: THREE.Object3D, materials: THREE.Material[]) {
 }
 
 /**
+ * Visière : part du bord avant de la calotte (ellipse rx × rz) et avance de `reach` cm,
+ * bombée sur les côtés et inclinée vers le bas. Deux faces (dessus, dessous) reliées au bord.
+ */
+function brimGeometry(rx: number, rz: number, reach: number) {
+  const across = 40, out = 10, thick = 0.4, spread = 1.25; // demi-angle couvert (rad)
+  const pos: number[] = [], index: number[] = [];
+  const row = out * 2 + 2;
+  for (let i = 0; i <= across; i++) {
+    const a = ((i / across) * 2 - 1) * spread;
+    const len = reach * Math.sqrt(Math.max(0, 1 - (a / spread) ** 2));
+    for (let j = 0; j < row; j++) {
+      const top = j <= out;
+      const v = (top ? j : row - 1 - j) / out;
+      const side = Math.sin(a);
+      pos.push(side * rx * 1.01, (top ? thick / 2 : -thick / 2) - v * len * 0.2 - v * 2.2 * side * side, Math.cos(a) * rz * 0.98 + v * len);
+    }
+  }
+  for (let i = 0; i < across; i++) {
+    for (let j = 0; j < row - 1; j++) {
+      const p = i * row + j, q = p + row;
+      index.push(p, p + 1, q, q, p + 1, q + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
  * Casquette posée sur la tête : calotte en six pans, bouton et visière courbe.
  * Taille et position mesurées sur la tête (et les cheveux) de l'avatar : elle s'adapte aux deux personnes.
  */
-function Cap({ fbx, head, hair, color }: { fbx: THREE.Group; head: THREE.Material; hair: THREE.Material; color: string }) {
+function Cap({ fbx, head, hair, fringe, color }: { fbx: THREE.Group; head: THREE.Material; hair: THREE.Material; fringe: THREE.Material; color: string }) {
   const parts = React.useMemo(() => {
     const hb = boundsOf(fbx, [head]);
     const all = boundsOf(fbx, [head, hair]);
@@ -383,21 +565,7 @@ function Cap({ fbx, head, hair, color }: { fbx: THREE.Group; head: THREE.Materia
     const height = top - base;
 
     const crown = new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2);
-    // Visière : demi-ellipse vers l'avant (+z), légèrement bombée et inclinée vers le bas.
-    const reach = size.x * 0.58;
-    const shape = new THREE.Shape();
-    shape.moveTo(-rx * 0.96, 0);
-    shape.absellipse(0, 0, rx * 0.96, reach, Math.PI, 0, true);
-    shape.lineTo(-rx * 0.96, 0);
-    const brim = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.2, bevelSegments: 2, curveSegments: 40 });
-    brim.rotateX(Math.PI / 2); // forme dans le plan horizontal, la visière vers +z
-    const bp = brim.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < bp.count; i++) {
-      // Visière bombée sur les côtés et inclinée vers le bas, comme une casquette portée.
-      const x = bp.getX(i) / rx, z = Math.max(0, bp.getZ(i));
-      bp.setY(i, bp.getY(i) - 2.2 * x * x - z * 0.17);
-    }
-    brim.computeVertexNormals();
+    const brim = brimGeometry(rx, rz, size.x * 0.5);
     // Coutures des six pans : arcs du bouton jusqu'au bord.
     const seams = [0, 1, 2, 3, 4, 5].map((k) => {
       const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
@@ -407,7 +575,7 @@ function Cap({ fbx, head, hair, color }: { fbx: THREE.Group; head: THREE.Materia
       });
       return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.09, 5, false);
     });
-    return { crown, brim, seams, at: new THREE.Vector3(cx, base, cz), scale: new THREE.Vector3(rx, height, rz), front: rz * 0.82 };
+    return { crown, brim, seams, at: new THREE.Vector3(cx, base, cz), scale: new THREE.Vector3(rx, height, rz) };
   }, [fbx, head, hair]);
 
   React.useEffect(() => () => {
@@ -416,11 +584,19 @@ function Cap({ fbx, head, hair, color }: { fbx: THREE.Group; head: THREE.Materia
     parts.seams.forEach((s) => s.dispose());
   }, [parts]);
 
+  // Les cheveux qui dépasseraient au-dessus du bord sont coupés : sous une casquette, ils sont tassés.
+  // Plan horizontal, donc valable quelle que soit la rotation de la personne (1 cm = 0,01 unité).
+  React.useLayoutEffect(() => {
+    const plane = [new THREE.Plane(new THREE.Vector3(0, -1, 0), (parts.at.y + 0.5) * 0.01)];
+    for (const m of [hair, fringe]) { m.clippingPlanes = plane; m.needsUpdate = true; }
+    return () => { for (const m of [hair, fringe]) { m.clippingPlanes = null; m.needsUpdate = true; } };
+  }, [parts, hair, fringe]);
+
   const fabric = new THREE.Color(color);
   const glow = fabric.clone().multiplyScalar(0.12);
   const seam = fabric.clone().multiplyScalar(0.8);
   return (
-    <group position={parts.at} rotation={[-0.2, 0, 0]}>
+    <group position={parts.at} rotation={[-0.12, 0, 0]}>
       <mesh geometry={parts.crown} scale={parts.scale} castShadow>
         <meshPhysicalMaterial color={fabric} emissive={glow} roughness={0.88} sheen={0.35} sheenColor={fabric} side={THREE.DoubleSide} />
       </mesh>
@@ -433,8 +609,8 @@ function Cap({ fbx, head, hair, color }: { fbx: THREE.Group; head: THREE.Materia
         <sphereGeometry args={[0.7, 16, 10]} />
         <meshPhysicalMaterial color={fabric} emissive={glow} roughness={0.85} />
       </mesh>
-      <mesh geometry={parts.brim} position={[0, 0.5, parts.front]} rotation={[0.26, 0, 0]} castShadow>
-        <meshPhysicalMaterial color={fabric} emissive={glow} roughness={0.85} sheen={0.3} sheenColor={fabric} />
+      <mesh geometry={parts.brim} castShadow>
+        <meshPhysicalMaterial color={fabric} emissive={glow} roughness={0.85} sheen={0.3} sheenColor={fabric} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );

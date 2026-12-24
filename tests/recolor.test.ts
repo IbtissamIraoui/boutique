@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hexToRgb, kindFromMaskValue, legKindFromMaskValue, prepareGarment, prepareLegs, recolor, recolorLegs } from "@/lib/tryon3d/recolor";
+import { hexToRgb, kindFromMaskValue, legKindFromMaskValue, prepareGarment, prepareLegs, recolor, recolorLegs, closeNeck, Kind, mixHex } from "@/lib/tryon3d/recolor";
 
 /** Texture de 3 pixels : peau (autre), tissu clair, tissu sombre (un pli). */
 const color = new Uint8ClampedArray([
@@ -60,5 +60,22 @@ describe("recolorLegs", () => {
     const out = legColor.slice();
     recolorLegs(prepareLegs(legColor, legMask), out);
     expect(Array.from(out)).toEqual(Array.from(legColor));
+  });
+});
+
+describe("mixHex", () => {
+  it("donne la moyenne des deux couleurs, sur 6 chiffres", () => {
+    expect(mixHex("#000010", [0, 20, 32])).toBe("#000a18");
+    expect(mixHex("#ffffff", [255, 255, 255])).toBe("#ffffff");
+  });
+});
+
+describe("closeNeck", () => {
+  it("remplit le décolleté entouré de tissu, sans toucher à la peau d'ailleurs", () => {
+    const n = 20, color = new Uint8ClampedArray(n * n * 4).fill(200), m = new Uint8ClampedArray(n * n * 4);
+    for (let y = 4; y < 16; y++) for (let x = 4; x < 16; x++) if (x < 7 || x > 12 || y < 7 || y > 12) m[(y * n + x) * 4] = 128;
+    const closed = closeNeck(prepareGarment(color, m), n, { x: 0.5, y: 0.5 });
+    expect(closed.kind[10 * n + 10]).toBe(Kind.Fabric);
+    expect(closed.kind[1 * n + 1]).toBe(Kind.Other);
   });
 });

@@ -49,3 +49,12 @@ export const FRONT: Record<Gender, { x0: number; x1: number; y0: number; y1: num
   femme: { x0: 0.375, x1: 0.625, y0: 0.5, y1: 0.8 },
   homme: { x0: 0.345, x1: 0.655, y0: 0.46, y1: 0.86 },
 };
+
+/** Largeur du motif par rapport au devant du buste, et remontée (fraction de la texture) sur la poitrine. */
+export const PRINT_FIT: Record<Gender, { scale: number; lift: number }> = {
+  femme: { scale: 0.74, lift: 0.012 },
+  homme: { scale: 0.84, lift: 0 },
+};
+
+/** Milieu du décolleté dans la texture du corps : à refermer sous un vêtement à col (sans effet chez l'homme). */
+export const NECK_SEED = { x: 0.5, y: 0.49 };
