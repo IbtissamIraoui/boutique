@@ -15,7 +15,10 @@ Pas de capture d'écran du jeton, pas d'envoi par message, pas d'écriture dans 
 
 - [ ] Docker Desktop lancé sur le poste de Safaa
 - [ ] Jenkins démarré : `cd jenkins; docker compose up -d`, interface sur `http://localhost:8080`
-      (ou sur le port choisi avec `JENKINS_PORT` : il faudra l'utiliser à l'étape 6)
+      (ou sur le port choisi avec `JENKINS_PORT` : il faudra l'utiliser à l'étape 7)
+- [ ] Image Jenkins reconstruite avec **Node.js 22** (SonarQube 26.12 refuse Node 20 pour analyser le code) :
+      `cd jenkins; docker compose up -d --build`, puis `docker exec boutique-jenkins node --version` → `v22.x`.
+      La configuration de Jenkins (jobs, credentials) est conservée : elle est dans le volume `jenkins_home`.
 - [ ] Dernier build du job `boutique` vert sans SonarQube (sinon, réparer d'abord le pipeline avec Ibtissam)
 - [ ] Le dépôt à jour : `git switch main; git pull`
 
@@ -85,7 +88,25 @@ pas le poste. `host.docker.internal` désigne le poste, où SonarQube publie le 
 
 *Save*. Le scanner est téléchargé au premier build ; il utilise le Java déjà présent dans l'image Jenkins (JDK 21).
 
-## 6. Webhook SonarQube → Jenkins
+## 6. Autoriser l'adresse de Jenkins pour les webhooks
+
+Par défaut, SonarQube **bloque** les webhooks vers les adresses privées, dont `host.docker.internal`.
+Sans cette autorisation, le webhook de l'étape 7 n'arrive jamais et l'étape *Quality Gate* échoue au bout de 10 min.
+
+1. Trouver l'adresse IP de `host.docker.internal` vue depuis SonarQube :
+
+   ```powershell
+   docker exec boutique-sonarqube getent hosts host.docker.internal
+   ```
+
+   Résultat attendu : une ligne comme `192.168.65.254  host.docker.internal` (valeur relevée sur Docker Desktop
+   pour Windows ; elle peut différer, prendre celle affichée).
+2. Dans SonarQube : *Administration → Security → Webhooks → Allowed addresses* : ajouter **cette IP seule**
+   (pas une plage entière), puis *Save*.
+
+N'autoriser que cette adresse : c'est l'exception minimale pour que SonarQube puisse prévenir Jenkins.
+
+## 7. Webhook SonarQube → Jenkins
 
 Sans ce webhook, l'étape *Quality Gate* attend jusqu'à son délai de 10 minutes puis échoue.
 
@@ -97,7 +118,7 @@ Dans SonarQube : *Administration → Configuration → Webhooks → Create* :
 | URL | **`http://host.docker.internal:8080/sonarqube-webhook/`** (remplacer `8080` si `JENKINS_PORT` est différent ; garder le `/` final) |
 | Secret | laisser vide |
 
-## 7. Activer les étapes
+## 8. Activer les étapes
 
 *Administrer Jenkins → System → Global properties* : cocher **Environment variables**, *Add* :
 
@@ -107,7 +128,7 @@ Dans SonarQube : *Administration → Configuration → Webhooks → Create* :
 
 *Save*.
 
-## 8. Lancer et vérifier
+## 9. Lancer et vérifier
 
 1. Job `boutique` → *Build Now* (ou un push sur `main` si le webhook GitHub est actif).
 2. Dans *Stage View*, vérifier l'ordre :
@@ -123,7 +144,7 @@ condition (la *Quality Gate* ne juge que le nouveau code). À partir du deuxièm
 précédente et vérifie réellement ses conditions (couverture du nouveau code ≥ 80 %, duplications ≤ 3 %, aucun
 nouveau problème). Faire les captures sur ce deuxième build, et le dire pendant la présentation.
 
-## 9. Captures pour Ibtissam
+## 10. Captures pour Ibtissam
 
 Enregistrer dans le dossier partagé du groupe, **hors du dépôt** :
 
@@ -140,20 +161,26 @@ Avant chaque capture, vérifier qu'aucun jeton, mot de passe ni identifiant AWS 
 Ensuite, reporter le numéro du build et les valeurs obtenues dans `docs/douaa/02-chapitre-rapport.md`
 (section « Analyse de qualité avec SonarQube ») et demander à Ibtissam de passer US12 à « Fait » dans `docs/backlog.md`.
 
-## 10. En cas de problème
+## 11. En cas de problème
 
 | Symptôme | Cause probable | Solution |
 |---|---|---|
-| Les étapes SonarQube et Quality Gate sont grisées (*skipped*) | `SONARQUBE_ENABLED` absent ou différent de `true` | refaire l'étape 7 (valeur en minuscules) |
+| Les étapes SonarQube et Quality Gate sont grisées (*skipped*) | `SONARQUBE_ENABLED` absent ou différent de `true` | refaire l'étape 8 (valeur en minuscules) |
 | `No tool named sonar-scanner found` | nom de l'outil différent | étape 5 : nom exact `sonar-scanner` |
 | `SonarQube installation defined in this job (sonarqube) does not match any configured installation` | nom du serveur différent | étape 4 : nom exact `sonarqube` |
 | `Connection refused` ou `UnknownHost` vers `host.docker.internal` | SonarQube arrêté, ou Docker sur Linux sans cet alias | `curl.exe -s http://localhost:9000/api/system/status` ; sous Linux, ajouter `extra_hosts: ["host.docker.internal:host-gateway"]` au service `jenkins` |
+| L'étape SonarQube échoue avec un message sur la version de Node.js | image Jenkins encore en Node 20 | reconstruire l'image (étape 0) et vérifier `node --version` |
 | `Not authorized` / `401` pendant l'analyse | jeton absent, expiré ou révoqué | nouveau jeton (étape 2), puis mettre à jour le credential `sonar-token` (*Update*) |
-| La Quality Gate attend 10 min puis échoue (*timeout*) | webhook absent, mauvais port ou mauvaise URL | étape 6 ; regarder *Last delivery* du webhook dans SonarQube |
+| La Quality Gate attend 10 min puis échoue (*timeout*) | webhook bloqué (IP non autorisée), absent, mauvais port ou mauvaise URL | étapes 6 et 7 ; regarder *Last delivery* du webhook dans SonarQube |
 | Couverture à 0 % dans SonarQube | `coverage/lcov.info` absent au moment de l'analyse | vérifier que l'étape Tests a bien lancé `npm run test:coverage` (fichier archivé dans le build) |
 | Quality Gate **Failed** | vrai problème de qualité dans le nouveau code | ouvrir le lien de la console vers SonarQube, corriger le code ; **ne pas** modifier ni désactiver la Quality Gate |
 
-## Ce qui n'a pas encore été vérifié
+## Ce qui a été vérifié
 
-Ces étapes n'ont pas encore été exécutées dans Jenkins : aucun build n'a tourné avec `SONARQUBE_ENABLED=true`.
-La même configuration a été vérifiée en local avec `scripts/sonar-scan.ps1` (2 analyses, Quality Gate *Passed*).
+Safaa a suivi ce guide le 24/12/2026 sur le serveur Jenkins de l'équipe. Ses deux corrections sont intégrées :
+Node.js 22 dans l'image Jenkins (étape 0) et l'adresse autorisée pour le webhook (étape 6).
+
+Résultat : build n° 11 (version `11-544e3a7`) vert, avec SonarQube, la Quality Gate et le déploiement EC2.
+Quality Gate **Passed** (0 nouveau problème). C'était la deuxième analyse (première : build n° 10) sur le même
+commit : couverture et duplications du nouveau code non calculées, faute de nouvelles lignes.
+Code global : couverture 89,6 %, duplications 0,0 %.
