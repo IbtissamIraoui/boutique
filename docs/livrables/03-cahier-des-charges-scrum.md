@@ -106,4 +106,4 @@ les autres membres ; module Terraform du webhook gardé comme documentation (web
 | Fichiers clés du pipeline et de l'infrastructure | `docs/livrables/04-fichiers-cles.md` |
 | Chapitres du rapport | `docs/rapport/`, `docs/douaa/02-chapitre-rapport.md`, `docs/ikrame/02-chapitre-rapport.md`, `infra/README.md` |
 | Scénario de démonstration | `docs/douaa/03-scenario-demonstration.md` |
-| Présentation (15 min, 15 slides) | https://claude.ai/artifact/349KtAQWGqniUmEhLH7pZh (exportable en PowerPoint et PDF) |
+| Présentation de soutenance (19 slides, 14 min) | `docs/livrables/presentation-maison-atlas.pptx` et `.pdf` |

@@ -1,302 +1,239 @@
-# Guide d'installation et d'utilisation — Maison Atlas
+# Guide d’installation et d’utilisation
 
-Ce guide explique comment installer la boutique, la faire tourner en local, mettre en place la chaîne CI/CD,
-la déployer sur AWS et l'utiliser. Chaque partie peut se suivre seule.
+Application Maison Atlas : boutique en ligne et chaîne CI/CD. Versions à imprimer : [PDF](guide-installation.pdf), [Word](guide-installation.docx).
 
-| Partie | Pour qui | Durée |
+## Objectifs
+
+À la fin de ce guide, vous saurez :
+
+- installer et lancer la boutique Maison Atlas sur votre machine ;
+- utiliser l’application et vérifier qu’elle fonctionne ;
+- installer Jenkins et exécuter le pipeline CI/CD ;
+- déployer l’application sur AWS et la surveiller.
+
+Les parties 1 à 3 suffisent pour essayer l’application. Les parties 4 à 6 concernent la chaîne DevOps.
+
+## Partie 1 : Préparation
+
+### 1.1 Outils nécessaires
+
+| Outil | Version | Utilisé pour |
 |---|---|---|
-| 1. Prérequis | tout le monde | 15 min |
-| 2. Lancer la boutique en local | développeur | 10 min |
-| 3. Installer Jenkins | responsable CI/CD | 20 min |
-| 4. Déployer sur AWS | responsable infrastructure | 30 min |
-| 5. Supervision | exploitation | 5 min |
-| 6. Utiliser l'application | client, administrateur | — |
-| 7. Dépannage | tout le monde | — |
+| Git | 2.40 ou plus | toutes les parties |
+| Docker Desktop | 4.x, avec 6 Go de mémoire | toutes les parties |
+| ngrok et un compte ngrok | 3.x | partie 4.4 |
+| Terraform | 1.10 ou plus | partie 5 |
+| AWS CLI et un compte AWS | v2 | partie 5 |
 
----
+**Remarque :** sous Windows, tapez toutes les commandes dans **Git Bash** (installé avec Git). Sous Mac ou Linux, utilisez le terminal. Docker Desktop doit être démarré.
 
-## 1. Prérequis
-
-| Outil | Version | Usage |
-|---|---|---|
-| Git | 2.40 ou plus | récupérer le code |
-| Docker Desktop | 4.x (moteur Docker 27 ou plus) | conteneurs, Jenkins, supervision |
-| Node.js | 20 ou plus | uniquement pour développer sans Docker |
-| Terraform | 1.10 ou plus | uniquement pour l'infrastructure AWS |
-| AWS CLI | v2 | uniquement pour l'infrastructure AWS |
-
-Mémoire conseillée pour Docker Desktop : **6 Go au moins** (8 Go sur un Mac Apple Silicon, à cause de l'émulation `amd64`).
-
-Récupérer le code :
+### 1.2 Récupérer le projet
 
 ```bash
 git clone https://github.com/IbtissamIraoui/boutique.git
 cd boutique
 ```
 
-> **Règle d'équipe** : aucun mot de passe, clé AWS ou jeton dans Git. Les fichiers `.env`, `*.tfvars`, `*.tfstate`
-> et `k8s/.env` sont ignorés ; seuls leurs modèles `.example` sont versionnés.
+## Partie 2 : Lancer l’application en local
 
----
+1. Placez-vous dans le dossier `boutique`, puis lancez tous les services :
 
-## 2. Lancer la boutique en local
+   ```bash
+   docker compose up -d --build
+   ```
 
-### 2.1 Avec Docker Compose (recommandé)
+La première construction dure environ 10 minutes. La commande crée la base de données, charge les 19 produits du catalogue, puis démarre la boutique, Prometheus et Grafana.
 
-Une seule commande démarre la base, applique les migrations et le catalogue, puis lance l'application,
-Prometheus et Grafana :
+2. Vérifiez l’état des services :
 
-```bash
-docker compose up -d --build
-docker compose ps
-```
+   ```bash
+   docker compose ps -a
+   ```
 
-La première construction prend environ 10 minutes ; les suivantes sont beaucoup plus rapides grâce au cache.
+**Résultat attendu :** `db`, `app`, `prometheus` et `grafana` sont démarrés. `migrate` est arrêté avec le code 0 : c’est normal, il sert seulement à préparer la base.
+
+3. Ouvrez les adresses suivantes dans le navigateur :
 
 | Service | Adresse | Résultat attendu |
 |---|---|---|
-| Boutique | http://localhost:3000 | page d'accueil Maison Atlas |
-| Santé | http://localhost:3000/api/health | `"status":"ok"` et `"database":{"status":"up"}` |
-| Prometheus | http://localhost:9090/targets | cible `boutique` en **UP** |
-| Grafana | http://localhost:3001 (`admin` / `admin`) | dossier *Maison Atlas* |
+| Boutique | http://localhost:3000 | page d’accueil |
+| État de santé | http://localhost:3000/api/health | "status":"ok" |
+| Prometheus | http://localhost:9090/targets | cible boutique : UP |
+| Grafana | http://localhost:3001 | connexion : admin / admin |
 
-Le service `migrate` apparaît comme terminé (code 0) : c'est normal, il s'arrête après avoir préparé la base
-(19 produits chargés).
+4. Pour arrêter l’application en gardant les données :
 
-Arrêter : `docker compose down` (les données restent). Tout effacer, base comprise : `docker compose down -v`.
-
-Un port est déjà pris ? Sous PowerShell : `$env:APP_PORT='3100'; docker compose up -d`
-(autres variables : `GRAFANA_PORT`, `PROMETHEUS_PORT`).
-
-### 2.2 Sans Docker (développement)
-
-Il faut un PostgreSQL 15 ou plus déjà installé.
-
-```bash
-npm install
-cp .env.example .env          # adapter DATABASE_URL ; AUTH_SECRET doit faire 32 caractères minimum
-npx prisma migrate dev        # crée les tables
-npm run db:seed               # charge le catalogue
-npm run dev                   # http://localhost:3000
-```
-
-| Commande | Rôle |
-|---|---|
-| `npm test` | tests Vitest, rapport JUnit dans `reports/junit.xml` |
-| `npm run test:coverage` | tests + couverture dans `coverage/lcov.info` |
-| `npm run lint` | analyse ESLint |
-| `npm run typecheck` | vérification TypeScript |
-| `npm run build` | build de production |
-
----
-
-## 3. Installer Jenkins (CI/CD)
-
-### 3.1 Démarrer Jenkins
-
-Jenkins tourne dans un conteneur qui contient déjà Node.js 20, Docker CLI, AWS CLI v2 et les plugins nécessaires.
-
-```bash
-cd jenkins
-docker compose up -d --build
-```
-
-Si le port 8080 est déjà utilisé : `JENKINS_PORT=8090 docker compose up -d --build` (PowerShell : `$env:JENKINS_PORT='8090'`).
-
-### 3.2 Premier démarrage
-
-1. Ouvrir http://127.0.0.1:8080 (ou le port choisi).
-2. Récupérer le mot de passe de déblocage :
    ```bash
-   docker exec boutique-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+   docker compose down
    ```
-3. Choisir **Installer les plugins suggérés**, puis créer son compte administrateur (ne pas garder le compte `admin` par défaut).
 
-### 3.3 Créer le job
+**Remarque :** `docker compose down -v` efface aussi la base de données. Si le port 3000 est déjà pris, choisissez-en un autre : `APP_PORT=3100 docker compose up -d`.
 
-*Nouveau Item* → nom `boutique` → type **Pipeline** → *Pipeline script from SCM* :
+## Partie 3 : Utiliser l’application
 
-| Champ | Valeur |
+### 3.1 Parcours d’un client
+
+1. **Catalogue.** Ouvrez `/catalogue` et filtrez les articles par rayon : hauts, pantalons, casquettes, chaussures.
+2. **Fiche produit.** Cliquez sur un article, choisissez la taille et la couleur, puis ajoutez-le au panier.
+3. **Cabine d’essayage.** Ouvrez `/essayage`, choisissez un avatar et composez une tenue en 3D.
+4. **Panier.** Ouvrez `/panier` pour modifier les quantités.
+5. **Compte.** Créez un compte dans `/inscription`, ou connectez-vous dans `/connexion`.
+6. **Commande.** Validez la commande dans `/commande`. Il faut être connecté.
+
+**Résultat attendu :** la commande apparaît dans l’historique, à la page `/compte`.
+
+### 3.2 Fonctionnement interne
+
+L’application est écrite avec Next.js. Elle enregistre les produits, les comptes et les commandes dans une base PostgreSQL, à travers Prisma. Au moment de la commande, le serveur recalcule les prix et vérifie le stock : il ne fait pas confiance au navigateur. Les mots de passe sont hachés avant d’être enregistrés.
+
+Deux adresses servent à l’exploitation : `/api/health` indique si l’application et sa base répondent, `/api/metrics` fournit les mesures lues par Prometheus.
+
+## Partie 4 : Installer Jenkins et lancer le pipeline
+
+### 4.1 Démarrer Jenkins
+
+1. Depuis le dossier `boutique` :
+
+   ```bash
+   cd jenkins
+   docker compose up -d --build
+   ```
+
+2. Attendez une minute, puis affichez le journal. Le mot de passe de premier démarrage est écrit entre deux lignes d’étoiles :
+
+   ```bash
+   docker logs boutique-jenkins
+   ```
+
+3. Ouvrez http://127.0.0.1:8080, collez ce mot de passe, choisissez **Installer les plugins suggérés**, puis créez votre compte administrateur.
+
+**Remarque :** si le port 8080 est déjà pris : `JENKINS_PORT=8090 docker compose up -d`.
+
+### 4.2 Créer le job
+
+1. Cliquez sur **Nouveau Item**, tapez le nom `boutique`, choisissez **Pipeline**.
+2. Dans la section Pipeline, choisissez **Pipeline script from SCM**, puis remplissez :
+   - SCM : Git
+   - Repository URL : `https://github.com/IbtissamIraoui/boutique.git`
+   - Branch : `*/main`
+   - Script Path : `Jenkinsfile`
+3. Cochez **GitHub hook trigger for GITScm polling** et enregistrez.
+4. Cliquez sur **Lancer un build**.
+
+**Résultat attendu :** les étapes Checkout, Install, Lint, Typecheck, Tests, Build image Docker et Test de fumée sont vertes.
+
+**Remarque :** sans la configuration AWS de la partie 5, l’étape Push ECR échoue sur la branche `main`. C’est normal à ce stade.
+
+### 4.3 Étapes du pipeline
+
+| Étape | Rôle |
 |---|---|
-| SCM | Git |
-| Repository URL | `https://github.com/IbtissamIraoui/boutique.git` |
-| Branch | `*/main` |
-| Script Path | `Jenkinsfile` |
+| Checkout, Install | récupérer le code et installer les dépendances |
+| Lint, Typecheck, Tests | vérifier le code (106 tests) |
+| SonarQube, Quality Gate | analyser la qualité ; actif si SONARQUBE_ENABLED vaut true |
+| Build image, Test de fumée | construire l’image Docker et vérifier qu’elle démarre |
+| Push ECR | publier l’image sur AWS, depuis la branche main |
+| Déploiement EC2 | mettre l’image en ligne ; actif si EC2_HOST est renseigné |
 
-Cocher *GitHub hook trigger for GITScm polling*, enregistrer, puis cliquer sur **Lancer un build**.
+Une étape en échec arrête le pipeline : une version défectueuse n’est jamais publiée.
 
-### 3.4 Identifiants et variables
+### 4.4 Déclenchement automatique (webhook)
 
-*Administrer Jenkins* → *Credentials* → *Global* :
+1. Rendez Jenkins accessible depuis Internet avec ngrok, et laissez cette fenêtre ouverte :
 
-| ID | Type | Contenu | Fourni par |
-|---|---|---|---|
-| `aws-ecr` | AWS Credentials | clé de l'utilisateur IAM Jenkins | `terraform output` (partie 4) |
-| `ec2-ssh` | SSH Username with private key | utilisateur `ec2-user`, clé `~/.ssh/boutique-ec2` | partie 4 |
-| `sonar-token` | Secret text | jeton SonarQube | SonarQube |
+   ```bash
+   ngrok http 8080
+   ```
 
-*Administrer Jenkins* → *System* → *Variables d'environnement globales* :
+2. Sur GitHub : **Settings > Webhooks > Add webhook**. Payload URL : `https://<adresse-ngrok>/github-webhook/` (avec le `/` final). Content type : `application/json`.
 
-| Variable | Valeur |
+**Résultat attendu :** dans **Recent Deliveries**, l’envoi est vert (code 200). Chaque push lance maintenant un build.
+
+## Partie 5 : Déployer sur AWS
+
+**Remarque :** AWS facture l’adresse IP publique. Détruisez l’infrastructure après usage (étape 7).
+
+1. Configurez vos clés AWS (région `eu-west-3`) et créez une clé SSH :
+
+   ```bash
+   aws configure
+   ssh-keygen -t ed25519 -f ~/.ssh/boutique-ec2 -N ""
+   ```
+
+2. Depuis le dossier `boutique`, créez le stockage de l’état Terraform (une seule fois) :
+
+   ```bash
+   cd infra/bootstrap
+   terraform init
+   terraform apply
+   terraform output -raw backend_hcl > ../aws/backend.hcl
+   ```
+
+3. Préparez le fichier de variables :
+
+   ```bash
+   cd ../aws
+   cp terraform.tfvars.example terraform.tfvars
+   ```
+
+Dans `terraform.tfvars`, indiquez votre clé publique (contenu de `~/.ssh/boutique-ec2.pub`), votre adresse IP suivie de `/32` et votre e-mail.
+
+4. Créez l’infrastructure :
+
+   ```bash
+   terraform init -backend-config=backend.hcl
+   terraform plan
+   terraform apply
+   ```
+
+5. Dans Jenkins, ouvrez **Administrer Jenkins** et ajoutez les éléments suivants :
+
+| Nom | Type | Valeur |
+|---|---|---|
+| aws-ecr | Credential AWS | terraform output jenkins_access_key_id<br>terraform output -raw jenkins_secret_access_key |
+| ec2-ssh | Credential SSH, utilisateur ec2-user | contenu du fichier ~/.ssh/boutique-ec2 |
+| EC2_HOST | Variable d’environnement globale | terraform output -raw ec2_public_ip |
+
+6. Lancez un build du job `boutique`.
+
+**Résultat attendu :** toutes les étapes sont vertes et la boutique s’ouvre à l’adresse `http://<EC2_HOST>`. Si l’application ne répond pas après la mise à jour, le script de déploiement remet la version précédente.
+
+7. Après la démonstration, depuis `infra/aws`, supprimez l’infrastructure :
+
+   ```bash
+   terraform destroy
+   ```
+
+## Partie 6 : Surveiller l’application
+
+1. Lancez l’application en local (partie 2) et visitez quelques pages de la boutique.
+2. Dans Grafana (http://localhost:3001), ouvrez le dossier **Maison Atlas** : le tableau de bord affiche les requêtes, la latence, les erreurs et la mémoire.
+3. Provoquez une panne :
+
+   ```bash
+   docker compose stop app
+   ```
+
+4. Attendez environ 1 min 30, puis ouvrez http://localhost:9090/alerts.
+
+**Résultat attendu :** l’alerte `BoutiqueInaccessible` est à l’état **Firing**.
+
+5. Relancez l’application :
+
+   ```bash
+   docker compose start app
+   ```
+
+## Problèmes fréquents
+
+| Message ou symptôme | Solution |
 |---|---|
-| `EC2_HOST` | `terraform output -raw ec2_public_ip` |
-| `SONARQUBE_ENABLED` | `true`, une fois le serveur SonarQube déclaré sous le nom `sonarqube` |
+| port is already allocated | changer APP_PORT, GRAFANA_PORT ou JENKINS_PORT |
+| Le service migrate est en erreur | lire docker compose logs migrate |
+| Construction Docker très lente ou arrêtée | donner 6 à 8 Go de mémoire à Docker Desktop |
+| Webhook rouge, erreur ERR_NGROK_3200 | relancer ngrok, puis cliquer sur Redeliver dans GitHub |
+| Push ECR en échec | vérifier le credential aws-ecr dans Jenkins |
+| Permission denied (publickey) | vérifier ec2-ssh et l’adresse IP dans terraform.tfvars |
+| Tableau de bord Grafana vide | visiter la boutique et attendre une minute |
 
-Tant qu'un identifiant manque, l'étape correspondante est ignorée ou échoue proprement : le pipeline ne publie jamais une image non testée.
-
-### 3.5 Le pipeline
-
-| Étape | Ce qu'elle fait | Quand |
-|---|---|---|
-| Checkout | récupère le code, calcule le tag `<build>-<commit>` | toujours |
-| Install | `npm ci`, `prisma generate` | toujours |
-| Qualité | lint et typecheck en parallèle | toujours |
-| Tests | 97 tests, rapport JUnit, couverture | toujours |
-| SonarQube + Quality Gate | analyse, arrêt si la Quality Gate échoue | si `SONARQUBE_ENABLED=true` |
-| Build image Docker | `docker build --platform linux/amd64` | si un `Dockerfile` existe |
-| Test de fumée | démarre l'image, vérifie `/api/health?probe=live` | si un `Dockerfile` existe |
-| Push ECR | tags `<build>-<commit>` et `latest` | sur `main` (ou `FORCE_PUSH`) |
-| Déploiement EC2 | `deploy/deploy.sh` par SSH | sur `main`, si `EC2_HOST` est défini |
-
-### 3.6 Webhook GitHub
-
-Jenkins doit être joignable depuis Internet. Sur un poste personnel, exposer son port avec un tunnel :
-
-```bash
-ngrok http 8080                          # sur Mac : caffeinate -i ngrok http 8080 (empêche la mise en veille)
-```
-
-Sur GitHub (propriétaire du dépôt) : *Settings* → *Webhooks* → *Add webhook* :
-URL `https://<adresse-ngrok>/github-webhook/` (avec le `/` final), type `application/json`, événements *Pushes* et *Pull requests*.
-Dans *Recent Deliveries*, le premier envoi doit être vert (code `200`).
-
----
-
-## 4. Déployer sur AWS
-
-Prérequis : un compte AWS, puis sur le poste qui lance Terraform :
-
-```bash
-aws configure                                                  # ses propres clés, région eu-west-3
-ssh-keygen -t ed25519 -f ~/.ssh/boutique-ec2 -C boutique-ec2 -N ""
-```
-
-### 4.1 État partagé dans S3 (une seule fois)
-
-```bash
-cd infra/bootstrap
-terraform init && terraform apply
-terraform output -raw backend_hcl > ../aws/backend.hcl
-```
-
-### 4.2 Infrastructure
-
-```bash
-cd ../aws
-cp terraform.tfvars.example terraform.tfvars    # clé publique SSH, son IP en /32, e-mail pour l'alerte de budget
-terraform init -backend-config=backend.hcl
-terraform plan
-terraform apply
-terraform output
-```
-
-Terraform crée : un VPC et son sous-réseau public, un pare-feu (HTTP ouvert, SSH limité à son IP), un serveur EC2 t3.micro
-avec Docker et une IP fixe, le dépôt ECR `boutique`, les droits IAM et une alerte de budget (5 $ par défaut).
-
-### 4.3 Brancher Jenkins et déployer
-
-1. Copier les sorties Terraform dans Jenkins (credentials `aws-ecr`, `ec2-ssh` et variable `EC2_HOST`, voir 3.4).
-2. Fusionner une pull request dans `main`, ou cliquer sur **Lancer un build**.
-3. Le pipeline pousse l'image dans ECR, puis lance `deploy.sh` sur le serveur. Ce script :
-   - crée au premier passage les secrets de la base et des sessions, **sur le serveur uniquement** ;
-   - applique les migrations et le catalogue ;
-   - démarre la nouvelle version et vérifie `/api/health` ;
-   - revient à la version précédente si la santé ne répond pas.
-4. La boutique est en ligne sur `http://<EC2_HOST>`.
-
-### 4.4 Après la démonstration
-
-```bash
-cd infra/aws && terraform destroy
-```
-
-L'adresse IPv4 publique est facturée par AWS (environ 3,6 $ par mois) : ne pas laisser l'infrastructure allumée.
-Le bucket d'état (`infra/bootstrap`) est protégé et reste en place.
-
-### 4.5 Variante Kubernetes
-
-Avec le cluster de Docker Desktop (*Settings* → *Kubernetes* → *Enable*) :
-
-```bash
-docker build -t boutique:local .
-cp k8s/.env.example k8s/.env          # changer les deux valeurs
-kubectl apply -k k8s
-kubectl -n maison-atlas get pods      # 2 pods boutique et 1 pod db en Running
-kubectl -n maison-atlas port-forward svc/app 8081:80     # http://localhost:8081
-```
-
----
-
-## 5. Supervision
-
-| Élément | Où | Contenu |
-|---|---|---|
-| Métriques | `/api/metrics` | requêtes, erreurs, latence, mémoire, commandes, chiffre d'affaires, connexions |
-| Prometheus | http://localhost:9090 | collecte toutes les 15 s, 3 règles d'alerte |
-| Grafana | http://localhost:3001 | tableau de bord *Maison Atlas — supervision* |
-
-| Alerte | Se déclenche si | Gravité |
-|---|---|---|
-| `BoutiqueInaccessible` | la boutique ne répond plus pendant 1 minute | critique |
-| `BoutiqueTauxErreursEleve` | plus de 5 % d'erreurs serveur sur 5 minutes | critique |
-| `BoutiqueLatenceElevee` | 95 % des requêtes ne répondent pas en moins de 1 s, pendant 5 minutes | avertissement |
-
-Tester une alerte : `docker compose stop app`, attendre environ 1 min 30, puis ouvrir http://localhost:9090/alerts :
-`BoutiqueInaccessible` passe à *Firing*. Relancer avec `docker compose start app`.
-
----
-
-## 6. Utiliser l'application
-
-### 6.1 Côté client
-
-| Page | Adresse | Ce qu'on y fait |
-|---|---|---|
-| Accueil | `/` | découvrir la collection, portant interactif |
-| Catalogue | `/catalogue` | filtrer par rayon : hauts, pantalons, casquettes, chaussures (`/catalogue?rayon=pantalons`) |
-| Fiche produit | `/produit/<id>` | choisir la taille et la couleur, ajouter au panier |
-| Cabine d'essayage 3D | `/essayage` | essayer une tenue complète sur un avatar femme ou homme, puis « Tout ajouter » au panier |
-| Panier | `/panier` | modifier les quantités (le panier reste dans le navigateur) |
-| Inscription / connexion | `/inscription`, `/connexion` | créer un compte (mot de passe haché) |
-| Commande | `/commande` | valider la commande (connexion obligatoire) ; prix recalculés et stock vérifié par le serveur |
-| Compte | `/compte` | historique des commandes |
-
-Parcours de démonstration : catalogue → fiche produit → cabine 3D → panier → inscription → commande → compte.
-
-### 6.2 Côté exploitation
-
-| Question | Où regarder |
-|---|---|
-| L'application tourne-t-elle ? | `/api/health` |
-| Quelle version est en ligne ? | champ `version` de `/api/health` (tag `<build>-<commit>`) |
-| Le dernier build est-il passé ? | Jenkins, job `boutique`, *Stage View* |
-| Les tests sont-ils verts ? | Jenkins, onglet *Test Result* |
-| Quelle image est publiée ? | artefact `ecr-image.txt` du build, console ECR |
-| Le site est-il lent ou en erreur ? | Grafana et http://localhost:9090/alerts |
-
----
-
-## 7. Dépannage
-
-| Symptôme | Cause probable | Solution |
-|---|---|---|
-| `port is already allocated` | un autre programme utilise le port | changer `APP_PORT`, `GRAFANA_PORT` ou `JENKINS_PORT` |
-| Jenkins inaccessible sur `localhost` | conflit IPv4 / IPv6 | utiliser `http://127.0.0.1:<port>` |
-| Étape Tests en échec : `Cannot find dependency '@vitest/coverage-v8'` | dépendances anciennes | `git pull` puis relancer le build |
-| Webhook en rouge, erreur `ERR_NGROK_3200` | tunnel ngrok arrêté (mise en veille du poste) | relancer ngrok, puis *Redeliver* dans GitHub |
-| Build Docker très lent ou arrêté | mémoire Docker insuffisante | donner 6 à 8 Go à Docker Desktop |
-| Service `migrate` en erreur | base inaccessible ou mot de passe changé | `docker compose logs migrate` ; si besoin `docker compose down -v` (efface la base) |
-| Connexion qui ne tient pas sur l'EC2 | cookie `Secure` refusé en HTTP | vérifier `COOKIE_SECURE=false` dans `deploy/docker-compose.yml` |
-| Étape Push ECR en échec | credential `aws-ecr` absent ou incorrect | vérifier l'ID `aws-ecr` dans Jenkins |
-| Déploiement : `Permission denied (publickey)` | clé ou IP non autorisée | vérifier `ec2-ssh` et `ssh_allowed_cidrs` (son IP a pu changer) |
-| Tableau de bord Grafana vide | pas encore de trafic | naviguer sur le site et attendre une minute |
+**Règle de sécurité :** ne mettez jamais de mot de passe, de clé AWS ou de jeton dans Git. Les fichiers `.env` et `terraform.tfvars` restent sur votre machine.
