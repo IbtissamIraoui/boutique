@@ -184,7 +184,13 @@ Une fois les branches réunies, les mêmes contrôles ont été relancés en loc
 | Tests | ✅ **106 tests sur 106** (12 fichiers) |
 | Build de production Next.js | ✅ |
 
-*À compléter : résultat du premier build Jenkins sur `main` (image Docker, test de fumée, push ECR).*
+Builds Jenkins sur `main` :
+
+| Build | Résultat |
+|---|---|
+| n° 5 | ❌ arrêté à l'étape Push ECR : la connexion Internet du poste n'atteignait pas AWS ; rien n'a été déployé |
+| n° 7 | ✅ lancé par le webhook, 5 min 15 : image `7-544e3a7` publiée dans ECR puis déployée sur l'EC2 |
+| n° 11 | ✅ avec SonarQube et la Quality Gate (*Passed*), version `11-544e3a7` en ligne |
 
 ### 9.3 Bilan par user story
 
@@ -194,8 +200,8 @@ Une fois les branches réunies, les mêmes contrôles ont été relancés en loc
 | API Health (US03) | en place, 3 tests qui passent |
 | Installation Jenkins (US13) | ✅ Jenkins installé, débloqué, plugins installés, accès à Docker vérifié |
 | Jenkinsfile (US14) | ✅ exécuté dans Jenkins : build n°2 vert |
-| Étapes Docker et test de fumée (US14) | prêtes ; le Dockerfile (US06) est fusionné dans `main` |
-| Push ECR (US16) | étape prête ; dépôt ECR et droits IAM décrits en Terraform (US10) ; première publication à documenter |
+| Étapes Docker et test de fumée (US14) | ✅ vertes sur `main` |
+| Push ECR (US16) | ✅ image publiée par le build n° 7 et tirée par l'EC2 |
 
 *Captures d'écran à insérer : vue des étapes (Stage View) des builds n°1 et n°2, rapport de tests JUnit ; après l'intégration, image publiée dans la console ECR.*
 

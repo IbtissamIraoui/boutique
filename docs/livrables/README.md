@@ -17,7 +17,6 @@ Chapitres du rapport : [CI/CD](../rapport/chapitre-cicd.md) (Ibtissam) · [Quali
 
 | Tâche | Qui |
 |---|---|
-| Activer SonarQube dans Jenkins (`SONARQUBE_ENABLED=true`) | Douaa, Ibtissam |
 | Captures d'écran pour le rapport et la présentation | tout le monde |
 | Vidéo de secours de la démonstration | tout le monde |
 | `terraform destroy` après la soutenance | Safaa |
