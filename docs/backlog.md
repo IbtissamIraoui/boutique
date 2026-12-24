@@ -14,22 +14,44 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 | US03 | API Health | Ibtissam | 1 | H | Fait |
 | US04 | Tests automatisés | Douaa | 3 | H | Fait |
 | US05 | API Metrics | Douaa | 3 | M | Fait |
-| US06 | Dockerfile | Ikrame | 3 | H | À faire |
-| US07 | Docker Compose | Ikrame | 3 | M | À faire |
-| US08 | Kubernetes | Ikrame | 5 | B | À faire |
-| US09 | Terraform | Safaa | 5 | H | À faire |
-| US10 | ECR + IAM | Safaa | 2 | H | À faire |
-| US11 | État Terraform dans S3 | Safaa | 2 | M | À faire |
-| US12 | SonarQube | Douaa | 3 | M | À faire |
+| US06 | Dockerfile | Ikrame | 3 | H | Fait |
+| US07 | Docker Compose | Ikrame | 3 | M | Fait |
+| US08 | Kubernetes | Ikrame | 5 | B | En cours |
+| US09 | Terraform | Safaa | 5 | H | En cours |
+| US10 | ECR + IAM | Safaa | 2 | H | En cours |
+| US11 | État Terraform dans S3 | Safaa | 2 | M | En cours |
+| US12 | SonarQube | Douaa | 3 | M | En cours |
 | US13 | Installation Jenkins | Ibtissam | 3 | H | Fait |
 | US14 | Jenkinsfile | Ibtissam | 5 | H | Fait |
-| US15 | Webhook GitHub → Jenkins | Safaa | 2 | M | À faire |
+| US15 | Webhook GitHub → Jenkins | Safaa | 2 | M | Fait |
 | US16 | Push de l'image vers ECR | Ibtissam | 3 | H | En cours |
-| US17 | Déploiement EC2 | Safaa | 5 | H | À faire |
-| US18 | Prometheus | Ikrame | 3 | M | À faire |
-| US19 | Grafana | Ikrame | 3 | M | À faire |
-| US20 | Alertes | Ikrame | 2 | B | À faire |
+| US17 | Déploiement EC2 | Safaa | 5 | H | En cours |
+| US18 | Prometheus | Ikrame | 3 | M | Fait |
+| US19 | Grafana | Ikrame | 3 | M | En cours |
+| US20 | Alertes | Ikrame | 2 | B | Fait |
 | | **Total** | | **59** | | |
+
+## Avancement au 24/12/2026
+
+| Statut | User stories | Points |
+|---|---|---|
+| Fait | US01, US02, US03, US04, US05, US06, US07, US13, US14, US15, US18, US20 | 31 |
+| En cours | US08, US09, US10, US11, US12, US16, US17, US19 | 28 |
+| À faire | — | 0 |
+| **Total** | 20 | **59** |
+
+Le code des 20 user stories est dans `main`. « En cours » signifie que le code est livré mais pas encore validé en conditions réelles :
+
+| US | Ce qui reste pour passer à « Fait » |
+|---|---|
+| US08 Kubernetes | Déployer sur un cluster (minikube ou kind) et vérifier les sondes |
+| US09, US10, US11 Terraform, ECR + IAM, état S3 | `terraform apply` de `infra/bootstrap` puis `infra/aws` |
+| US12 SonarQube | Activer l'analyse dans Jenkins (`SONARQUBE_ENABLED=true`, serveur `sonarqube`, credential `sonar-token`) |
+| US16 Push ECR | Credential `aws-ecr` dans Jenkins, puis un build vert sur `main` |
+| US17 Déploiement EC2 | Credential `ec2-ssh`, variable `EC2_HOST`, `COOKIE_SECURE: "false"` dans `deploy/docker-compose.yml` (site en HTTP), puis `/api/health` en 200 sur l'EC2 |
+| US19 Grafana | Vérifier le tableau de bord avec des données réelles (`docker compose up`) |
+
+Vérifications déjà faites : build Jenkins vert (55 puis 97 tests), image Docker construite et test de fumée réussi, `docker compose` complet (migrations, 19 produits, santé avec la base), règles Prometheus validées par `promtool`, webhook GitHub → Jenkins reçu en vert. Le webhook dépend du tunnel ngrok sur le poste qui héberge Jenkins : il doit rester actif.
 
 ## Détail et critères d'acceptation
 
