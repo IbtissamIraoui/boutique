@@ -1,0 +1,9 @@
+# US19 (Ikrame) — charge les tableaux de bord du dossier monitoring/grafana/dashboards.
+apiVersion: 1
+providers:
+  - name: boutique
+    folder: Maison Atlas
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

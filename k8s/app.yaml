@@ -1,0 +1,89 @@
+# Application : 2 pods, mise à jour sans coupure.
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  labels: { app: boutique }
+spec:
+  selector: { app: boutique }
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: boutique
+  labels: { app: boutique }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: boutique }
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels: { app: boutique }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /api/metrics
+        prometheus.io/port: "3000"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: attendre-la-base
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h db -U boutique -d boutique; do sleep 2; done"]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+        # Migrations puis catalogue (idempotent). Prisma verrouille la base : un seul pod migre à la fois.
+        - name: migrations
+          image: boutique
+          command: ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: boutique-secret, key: POSTGRES_PASSWORD }
+            - name: DATABASE_URL
+              value: postgresql://boutique:$(POSTGRES_PASSWORD)@db:5432/boutique?schema=public
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
+      containers:
+        - name: boutique
+          image: boutique
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef: { name: boutique-config }
+            - secretRef: { name: boutique-secret }
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: boutique-secret, key: POSTGRES_PASSWORD }
+            - name: DATABASE_URL
+              value: postgresql://boutique:$(POSTGRES_PASSWORD)@db:5432/boutique?schema=public
+          startupProbe:
+            httpGet: { path: "/api/health?probe=live", port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          # Liveness sans la base : une panne de PostgreSQL ne doit pas redémarrer l'application en boucle.
+          livenessProbe:
+            httpGet: { path: "/api/health?probe=live", port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          # Readiness avec la base : le pod ne reçoit du trafic que s'il peut servir les clients.
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } }
