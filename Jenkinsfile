@@ -11,7 +11,8 @@ pipeline {
 
   options {
     timestamps()
-    timeout(time: 30, unit: 'MINUTES')
+    // 45 min : la construction de l'image en amd64 sur un Mac Apple Silicon (émulation) peut dépasser 20 min.
+    timeout(time: 45, unit: 'MINUTES')
     buildDiscarder(logRotator(numToKeepStr: '20'))
     disableConcurrentBuilds()
   }
