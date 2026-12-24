@@ -29,7 +29,7 @@ Priorité : **H** (haute, nécessaire à la chaîne CI/CD), **M** (moyenne), **B
 | US18 | Prometheus | Ikrame | 3 | M | À faire |
 | US19 | Grafana | Ikrame | 3 | M | À faire |
 | US20 | Alertes | Ikrame | 2 | B | À faire |
-| | **Total** | | **58** | | |
+| | **Total** | | **59** | | |
 
 ## Détail et critères d'acceptation
 

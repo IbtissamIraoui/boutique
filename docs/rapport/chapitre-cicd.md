@@ -19,7 +19,7 @@ Les objectifs fixés au démarrage étaient les suivants :
 En tant que Product Owner, j'ai rédigé le backlog produit (`docs/backlog.md`). Il regroupe les vingt user stories du projet. Chacune est rédigée au format *« En tant que … je veux … afin de … »* et précise :
 
 - un **responsable** parmi les quatre membres ;
-- une **estimation en points** (1, 2, 3 ou 5), 58 points au total ;
+- une **estimation en points** (1, 2, 3 ou 5), 59 points au total ;
 - une **priorité** : haute pour tout ce qui conditionne la chaîne CI/CD ;
 - des **critères d'acceptation vérifiables**, qui servent de « définition du terminé ».
 
@@ -85,7 +85,8 @@ flowchart LR
   C --> D2[Typecheck]
   D1 --> E[Tests + couverture]
   D2 --> E
-  E --> F[Build image Docker]
+  E --> S[SonarQube<br/>Quality Gate]
+  S --> F[Build image Docker]
   F --> G[Test de fumée<br/>/api/health]
   G -->|branche main| H[Push ECR]
   H --> I[Déploiement EC2<br/>US17]
@@ -97,20 +98,22 @@ flowchart LR
 | **Install** | `npm ci` (versions exactes du `package-lock.json`) et `prisma generate` | toujours |
 | **Qualité** | `npm run lint` et `npm run typecheck`, **en parallèle** | toujours |
 | **Tests** | `npm run test:coverage` ; le rapport JUnit est publié dans Jenkins, `lcov.info` est archivé pour SonarQube | toujours |
+| **SonarQube et Quality Gate** (US12) | analyse le code et la couverture ; une *Quality Gate* en échec arrête le pipeline | variable Jenkins `SONARQUBE_ENABLED` à `true` |
 | **Build image Docker** | `docker build`, avec la version et le commit en métadonnées | `Dockerfile` présent |
 | **Test de fumée** | démarre l'image et attend une réponse `200` de `/api/health?probe=live` (30 s maximum) | `Dockerfile` présent |
 | **Push ECR** | publie l'image (voir section 6) | branche `main` ou paramètre `FORCE_PUSH` |
+| **Déploiement EC2** (US17) | copie les fichiers de `deploy/` sur le serveur par SSH et lance la nouvelle image | mêmes conditions, et variable Jenkins `EC2_HOST` renseignée |
 
-Toute étape en échec arrête le pipeline : une image n'est jamais publiée si les tests ou le test de fumée échouent.
+Toute étape en échec arrête le pipeline : une image n'est jamais publiée si les tests, la *Quality Gate* (quand elle est activée) ou le test de fumée échouent.
 
 ### 5.2 Choix de conception
 
 - **Paramètres centralisés.** Région, dépôt ECR, port et identifiant des credentials sont regroupés dans le bloc `environment`. Les valeurs provisoires convenues avec l'équipe se remplacent donc à un seul endroit lors de l'intégration.
-- **Travail en parallèle sans blocage.** Tant que le `Dockerfile` (US06, Ikrame) n'est pas fusionné, les étapes Docker et ECR sont **ignorées proprement** au lieu de faire échouer le build. La partie CI (lint, tests) est ainsi utilisable dès le premier jour.
+- **Travail en parallèle sans blocage.** Tant que le `Dockerfile` (US06, Ikrame) n'était pas fusionné, les étapes Docker et ECR étaient **ignorées proprement** au lieu de faire échouer le build. La partie CI (lint, tests) a ainsi été utilisable dès le premier jour. Le `Dockerfile` est maintenant dans `main` : ces étapes s'activent d'elles-mêmes, sans modifier le pipeline. Le même principe s'applique à SonarQube et au déploiement EC2, activés par une variable Jenkins.
 - **Test de fumée portable.** La requête de santé est lancée *dans* le conteneur, avec Node.js. Elle ne dépend ni du réseau de l'hôte (Jenkins tourne lui-même dans un conteneur) ni de la présence de `curl` dans l'image finale.
 - **Robustesse.** Le pipeline a un délai maximal de 30 minutes, empêche deux builds simultanés et ne garde que les 20 derniers builds. L'image locale est supprimée à la fin de chaque build.
 - **Déclenchement automatique.** Le déclencheur `githubPush()` lance le pipeline à chaque push, une fois le webhook GitHub configuré (US15, Safaa).
-- **Point d'accroche qualité.** Un emplacement est prévu après les tests pour l'analyse SonarQube et sa *Quality Gate* (US12, Douaa).
+- **Contrôle qualité avant l'image.** L'analyse SonarQube et sa *Quality Gate* (US12, Douaa) se placent entre les tests et la construction de l'image : un code qui ne respecte pas les critères n'est jamais empaqueté.
 
 ## 6. Publication de l'image dans Amazon ECR (US16)
 
@@ -134,17 +137,21 @@ Droits IAM minimaux demandés pour l'utilisateur Jenkins : `ecr:GetAuthorization
 
 ## 8. Intégration avec le travail de l'équipe
 
-| Dépendance | Ce que la CI/CD attend | Membre |
-|---|---|---|
-| Dockerfile (US06) | `./Dockerfile`, application sur le port 3000 | Ikrame |
-| ECR + IAM (US10) | dépôt `boutique` en `eu-west-3`, utilisateur IAM avec droits de push | Safaa |
-| Webhook (US15) | URL `http://<jenkins>/github-webhook/` | Safaa |
-| SonarQube (US12) | serveur SonarQube déclaré dans Jenkins | Douaa |
-| Déploiement EC2 (US17) | consomme `boutique:latest` publié par le pipeline | Safaa |
+Le travail des quatre membres a été réuni dans `main` par pull requests les 23 et 24 décembre 2026.
+
+| Dépendance | Ce que la CI/CD attend | Membre | Dans le dépôt |
+|---|---|---|---|
+| Dockerfile (US06) | `./Dockerfile`, application sur le port 3000 | Ikrame | `Dockerfile` |
+| ECR + IAM (US10) | dépôt `boutique` en `eu-west-3`, utilisateur IAM avec droits de push | Safaa | `infra/aws` |
+| Webhook (US15) | URL `http://<jenkins>/github-webhook/` | Safaa | `infra/github-webhook` |
+| SonarQube (US12) | serveur SonarQube déclaré dans Jenkins | Douaa | `sonar-project.properties`, `sonar/` |
+| Déploiement EC2 (US17) | consomme `boutique:latest` publié par le pipeline | Safaa | `deploy/`, étape du `Jenkinsfile` |
 
 ## 9. Résultats
 
 ### 9.1 Premières exécutions dans Jenkins
+
+Ces deux builds datent d'avant l'intégration du travail de toute l'équipe.
 
 Le job `boutique` (type *Pipeline*, script lu dans le dépôt, branche `feature/cicd-jenkins`) a été exécuté deux fois.
 
@@ -164,9 +171,22 @@ Détail du build n°2 :
 | Typecheck | ✅ |
 | Tests | ✅ **55 tests sur 55** (8 fichiers), rapport JUnit publié dans Jenkins |
 | Couverture de code (`lib/`, `app/api/`) | **81,5 %** des lignes, 84,1 % des branches ; `lcov.info` archivé pour SonarQube |
-| Build image, test de fumée, push ECR | ignorés par leur condition `when` : pas encore de Dockerfile, branche différente de `main` |
+| Build image, test de fumée, push ECR | ignorés par leur condition `when` : le Dockerfile n'était pas encore fusionné, et la branche était différente de `main` |
 
-### 9.2 Bilan par user story
+### 9.2 Après l'intégration dans `main`
+
+Une fois les branches réunies, les mêmes contrôles ont été relancés en local sur le code de `main` (24 décembre 2026) :
+
+| Contrôle | Résultat |
+|---|---|
+| Lint | ✅ 0 erreur, 8 avertissements |
+| Typecheck | ✅ |
+| Tests | ✅ **106 tests sur 106** (12 fichiers) |
+| Build de production Next.js | ✅ |
+
+*À compléter : résultat du premier build Jenkins sur `main` (image Docker, test de fumée, push ECR).*
+
+### 9.3 Bilan par user story
 
 | Élément | État |
 |---|---|
@@ -174,8 +194,8 @@ Détail du build n°2 :
 | API Health (US03) | en place, 3 tests qui passent |
 | Installation Jenkins (US13) | ✅ Jenkins installé, débloqué, plugins installés, accès à Docker vérifié |
 | Jenkinsfile (US14) | ✅ exécuté dans Jenkins : build n°2 vert |
-| Étapes Docker et test de fumée (US14) | prêtes, en attente du Dockerfile (US06) |
-| Push ECR (US16) | prêt, en attente du dépôt ECR et des droits IAM (US10) |
+| Étapes Docker et test de fumée (US14) | prêtes ; le Dockerfile (US06) est fusionné dans `main` |
+| Push ECR (US16) | étape prête ; dépôt ECR et droits IAM décrits en Terraform (US10) ; première publication à documenter |
 
 *Captures d'écran à insérer : vue des étapes (Stage View) des builds n°1 et n°2, rapport de tests JUnit ; après l'intégration, image publiée dans la console ECR.*
 
@@ -183,5 +203,4 @@ Détail du build n°2 :
 
 - Pipeline **multibranche** : construire et tester chaque branche et chaque pull request, avec un statut affiché dans GitHub.
 - **Analyse de vulnérabilités** de l'image (Trivy) avant le push.
-- Déclenchement automatique du **déploiement EC2** à la fin du pipeline (étape SSH ou AWS Systems Manager).
 - Agents Jenkins éphémères dans des conteneurs, pour isoler les builds du contrôleur.
