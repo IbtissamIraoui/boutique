@@ -8,7 +8,7 @@ Présentes : ☐ Safaa ☐ Douaa ☐ Ikrame ☐ Ibtissam
 | Étape | Durée | Contenu |
 |---|---|---|
 | Installation | 15 min | lancer les services (section 3), vérifier les points de la section 4 |
-| Passage complet chronométré | 25 min | deux passages de la présentation (13 min 30) avec le bloc de démonstration de 2 min, en suivant `03-scenario-demonstration.md` |
+| Passage complet chronométré | 25 min | deux passages de la présentation (14 min) avec le bloc de démonstration de 2 min, en suivant `03-scenario-demonstration.md` |
 | Retours | 10 min | ce qui a dépassé le temps, ce qui n'était pas clair |
 | Questions du professeur | 15 min | chacune répond à 2 ou 3 questions de la section 5 |
 | Test des secours | 10 min | couper un service (ex. SonarQube) et basculer sur les captures |

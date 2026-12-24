@@ -1,41 +1,47 @@
 # Scénario de démonstration — présentation au professeur
 
 Préparé par Douaa (Scrum Master). Mis à jour le 24/12/2026, aligné sur la présentation d'Ibtissam
-(`docs/livrables/presentation-maison-atlas.pdf`, 19 slides), à sa demande.
-Durée : **13 min 30** d'après la slide 2, pour un créneau de **15 minutes maximum** (1 min 30 de marge, questions en plus).
+(`docs/livrables/presentation-maison-atlas.pdf`, 19 slides) et sur ses retours.
+Durée : **14 min**, pour un créneau de **15 minutes maximum** (1 min de marge, questions en plus).
 
-Principe retenu avec Ibtissam : **l'ordre de la présentation**, et **un seul bloc de démonstration de 2 minutes**
-à la fin (slide 16). Avant ce bloc, tout se fait sur les slides, sans manipulation en direct.
-Les points marqués **« À confirmer »** sont à valider pendant la répétition générale.
+Principe validé par Ibtissam et Douaa : **l'ordre de la présentation**, et **un seul bloc de démonstration de 2 minutes**
+(slide 16). En dehors de ce bloc, tout se fait sur les slides, sans manipulation en direct.
+Les points marqués **« À valider »** sont des propositions d'Ibtissam, à confirmer avec Safaa et Ikrame à la répétition générale.
 
 ## Déroulé
 
 | # | Partie (slide 2) | Slides | Qui | Début | Durée |
 |---|---|---|---|---|---|
-| 1 | Contexte et organisation | 1 à 5 | **Douaa** | 0:00 | 2 min |
-| 2 | Architecture et infrastructure | 6 à 8 | Safaa | 2:00 | 2 min 45 |
-| 3 | Intégration et déploiement continus | 9 et 10 | Ibtissam | 4:45 | 2 min |
-| | ↳ slide 11 : les tests | 11 | **Douaa** | 6:45 | 45 s |
-| 4 | Conteneurs et supervision | 12 à 14 | Ikrame | 7:30 | 2 min 15 |
-| 5 | Démonstration | 15 et 16 | toute l'équipe | 9:45 | 2 min |
-| | Bilan | 17 | **Douaa** | 11:45 | 45 s |
-| | Difficultés et conclusion | 18 et 19 | À confirmer | 12:30 | 1 min |
-| | Fin, puis questions | | | **13:30** | |
+| | Ouverture | 1 et 2 | Ibtissam | 0:00 | 30 s |
+| 1 | Contexte et organisation | 3 à 5 | **Douaa** | 0:30 | 2 min |
+| 2 | Architecture et infrastructure | 6 à 8 | Safaa | 2:30 | 2 min 45 |
+| 3 | Intégration et déploiement continus | 9 et 10 | Ibtissam | 5:15 | 2 min |
+| | ↳ slide 11 : les tests | 11 | **Douaa** | 7:15 | 45 s |
+| 4 | Conteneurs et supervision | 12 à 14 | Ikrame | 8:00 | 2 min 15 |
+| 5 | Démonstration | 15 et 16 | Safaa, Ibtissam, Ikrame | 10:15 | 2 min |
+| | Bilan | 17 | **Douaa** | 12:15 | 45 s |
+| | Difficultés | 18 | Safaa (À valider) | 13:00 | 30 s |
+| | Conclusion | 19 | Ibtissam | 13:30 | 30 s |
+| | Fin, puis questions | | | **14:00** | |
 
-Le partage du temps dans la partie 3 (2 min pour Ibtissam, 45 s pour la slide 11) et à la fin de la partie 5
-(45 s pour le bilan, 1 min pour les slides 18 et 19) est une proposition : **À confirmer** à la répétition.
+Partage de la partie 3 validé par Ibtissam (2 min pour elle, 45 s pour la slide 11).
+Le partage 30 s + 30 s pour les slides 18 et 19 est une proposition : À valider à la répétition.
 Chronométreuse : la personne qui ne parle pas lève la main 15 s avant la fin de chaque partie.
 
 ---
 
-## 1. Douaa — Contexte et organisation (slides 1 à 5, 2 min)
+## Ouverture — Ibtissam (slides 1 et 2, 30 s)
+
+Titre, équipe et rôles, puis le plan en cinq parties.
+Transition : « Douaa va vous expliquer pourquoi ce projet, et comment nous l'avons mené. »
+
+## 1. Douaa — Contexte et organisation (slides 3 à 5, 2 min)
 
 | Slide | Durée | Message principal |
 |---|---|---|
-| 1 Titre | 15 s | l'équipe et les rôles (chacune lève la main quand son nom est cité) |
-| 3 Intercalaire | 5 s | « Pourquoi ce projet, et comment l'avons-nous mené à quatre ? » |
-| 4 Avant / après | 50 s | la boutique existait ; il manquait une livraison fiable. Lire 2 lignes du tableau : *Vérifier* (106 tests à chaque passage) et *Surveiller* (alerte en moins de 2 min) |
-| 5 Organisation | 50 s | 4 domaines, 59 points ; Scrum : 4 sprints en décembre ; règles Git : une branche par personne, fusion par pull request relue |
+| 3 Intercalaire | 10 s | « Pourquoi ce projet, et comment l'avons-nous mené à quatre ? » |
+| 4 Avant / après | 55 s | la boutique existait ; il manquait une livraison fiable. Lire 2 lignes du tableau : *Vérifier* (106 tests à chaque passage) et *Surveiller* (alerte en moins de 2 min) |
+| 5 Organisation | 55 s | 4 domaines, 59 points ; Scrum : 4 sprints en décembre ; règles Git : une branche par personne, fusion par pull request relue |
 
 Transition : « Safaa va vous montrer sur quoi tout cela tourne. »
 
@@ -64,18 +70,24 @@ Slide 13 : une image pour tous les environnements. Slide 14 : panne détectée e
 
 ## 5. Démonstration en direct (slide 16, 2 min)
 
+Deux applications sont utilisées : **la boutique sur l'EC2** (en production, elle reste en marche) et
+**la boutique locale** (Docker Compose, supervisée par Prometheus et Grafana, que l'on arrête volontairement).
 Tout est **préparé avant la séance**, avec un onglet ouvert par étape, dans l'ordre.
 
-| Ordre | Étape (slide 16) | Durée | Qui | Onglet / commande | Résultat attendu |
-|---|---|---|---|---|---|
-| 1 | La boutique | 25 s | À confirmer | `http://localhost:3000` puis la cabine 3D | catalogue, essayage 3D |
-| 2 | Le pipeline | 35 s | Ibtissam | Jenkins `http://localhost:8080`, job `boutique` : *Stage View* puis *Test Result* | build vert, 106 tests |
-| 3 | L'application en service | 15 s | À confirmer | `http://localhost:3000/api/health` | `"status":"ok"` et la version |
-| 4 | La supervision | 45 s | Ikrame | `docker compose stop app`, Grafana `http://localhost:3001`, puis `http://localhost:9090/alerts` | courbe qui chute, alerte `BoutiqueInaccessible` |
+| Temps | Étape (slide 16) | Qui | Onglet / commande | Résultat attendu |
+|---|---|---|---|---|
+| 0:00 | Arrêt de l'application **locale** | Ikrame | `docker compose stop app` (terminal déjà ouvert) | la commande rend la main ; on enchaîne sans attendre |
+| 0:00 | La boutique | Safaa (À valider) | `http://<IP Elastic de l'EC2>` puis la cabine 3D | catalogue, essayage 3D, servis par l'EC2 |
+| 0:25 | Le pipeline | Ibtissam | Jenkins `http://localhost:8080`, job `boutique` : *Stage View* puis *Test Result* | build vert, 106 tests |
+| 1:00 | L'application en service | Safaa (À valider) | `http://<IP Elastic de l'EC2>/api/health` | `"status":"ok"` et la version (l'EC2 n'est pas arrêtée) |
+| 1:15 | La supervision | Ikrame | Grafana `http://localhost:3001`, puis `http://localhost:9090/alerts` | courbe locale qui chute, alerte `BoutiqueInaccessible` déclenchée vers 1:27 |
+| 2:00 | Fin | | `docker compose start app` après la présentation | |
 
-Pour que l'alerte apparaisse dans les 45 s : lancer `docker compose stop app` **environ 1 min avant** l'étape 4
-(par exemple pendant l'étape 2), car l'alerte met 87 s à se déclencher. **À confirmer avec Ikrame.**
-Après la démonstration : `docker compose start app`.
+L'alerte met environ 87 s à se déclencher : l'application locale étant arrêtée dès 0:00, elle arrive pendant la partie d'Ikrame.
+
+**Dépendance** : cette démonstration suppose l'application déployée sur l'EC2 (US17, « En cours » au 24/12).
+Si l'EC2 n'est pas prête le jour J, Safaa montre les captures de la boutique et de `/api/health`
+(voir les secours) ; l'arrêt de l'application locale ne change pas.
 
 ## 6. Bilan et conclusion (slides 17 à 19)
 
@@ -86,10 +98,13 @@ Après la démonstration : `docker compose start app`.
 - « Reste à valider : Terraform, ECR et S3, le push et le déploiement, Kubernetes, et SonarQube dans Jenkins. »
 - Si le build SonarQube de Safaa est vert avant la soutenance, dire : « SonarQube est maintenant actif dans Jenkins,
   avec une Quality Gate réussie » et demander à Ibtissam de mettre la slide à jour. Sinon, garder le texte de la slide.
+- Si l'application tourne sur l'EC2 pour la démonstration, la slide 17 doit aussi être mise à jour (déploiement validé).
 
-### Slides 18 et 19 (1 min) — À confirmer
+Transition : « Safaa va vous présenter les difficultés rencontrées. »
 
-Qui présente les difficultés (slide 18) et la conclusion (slide 19) : à décider à la répétition.
+### Safaa — slide 18 : difficultés (30 s, À valider)
+
+### Ibtissam — slide 19 : conclusion et questions (30 s)
 
 ---
 
@@ -102,8 +117,10 @@ SonarQube (Quality Gate *Sonar way*, conditions sur le nouveau code). Réponses 
 ## Points à vérifier avant la présentation
 
 - [ ] Présentation à jour (`docs/livrables/presentation-maison-atlas.pdf`) ouverte en plein écran, sur le PC de démonstration
-- [ ] `docker compose up -d --build` lancé 10 min avant ; `docker compose ps` : tous les services en marche
-- [ ] Onglets de la démonstration ouverts dans l'ordre : boutique, Jenkins (*Stage View*), `/api/health`, Grafana, alertes Prometheus
+- [ ] Boutique sur l'EC2 accessible : `http://<IP Elastic>` et `http://<IP Elastic>/api/health` en 200 (Safaa)
+- [ ] `docker compose up -d --build` lancé 10 min avant ; `docker compose ps` : tous les services en marche (Ikrame)
+- [ ] Onglets de la démonstration ouverts dans l'ordre : boutique EC2, Jenkins (*Stage View*), `/api/health` EC2, Grafana, alertes Prometheus
+- [ ] Terminal prêt avec `docker compose stop app` tapé, sans appuyer sur Entrée
 - [ ] Jenkins : dernier build vert, *Test Result* avec 106 tests (ou le nombre à jour)
 - [ ] Prometheus : cible `boutique` UP ; Grafana : tableau de bord rempli
 - [ ] Captures de secours prêtes (voir ci-dessous)
@@ -114,11 +131,11 @@ SonarQube (Quality Gate *Sonar way*, conditions sur le nouveau code). Réponses 
 
 | Si … ne répond pas | Alors |
 |---|---|
-| La boutique ou la cabine 3D | `docs/livrables/images/capture-accueil.jpg`, `capture-cabine-3d.jpg` |
+| La boutique sur l'EC2 | `docs/livrables/images/capture-accueil.jpg`, `capture-cabine-3d.jpg` |
+| `/api/health` sur l'EC2 | capture de la réponse (à préparer par Safaa) |
 | Jenkins | `docs/livrables/images/capture-jenkins-stage-view.png` ; rapport de tests : capture de *Test Result* |
-| `/api/health` | capture de la réponse |
 | L'alerte tarde | `docs/livrables/images/capture-grafana.png` et capture de l'alerte *Firing* ; enchaîner sans attendre |
 | Le PC de démonstration | deuxième PC avec la présentation en PDF et les captures |
-| Le réseau de la salle | tout est local (Docker Desktop) ; la présentation et les captures sont hors ligne |
+| Le réseau de la salle | l'EC2 devient inaccessible : passer aux captures ; le reste est local (Docker Desktop) |
 
 Règle : si une étape de la démonstration bloque plus de 10 s, passer à la capture et continuer.
