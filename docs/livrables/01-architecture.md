@@ -4,6 +4,10 @@
 
 ## 1. Vue d'ensemble
 
+![Boucle DevOps de Maison Atlas](boucle-devops.png)
+
+*La boucle DevOps du projet : les outils utilisés à chaque phase (source : `boucle-devops.svg`).*
+
 Un développeur pousse son code sur GitHub. Sans aucune action manuelle, l'application est testée, emballée dans une image Docker,
 publiée dans Amazon ECR, déployée sur un serveur EC2, puis surveillée par Prometheus et Grafana.
 
