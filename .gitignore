@@ -36,7 +36,7 @@ prisma/dev.db
 coverage/
 reports/
 
-# terraform
+# Terraform : providers, état (données sensibles, stocké dans S3), variables et backend locaux
 .terraform/
 *.tfstate
 *.tfstate.*
@@ -44,15 +44,11 @@ reports/
 !*.tfvars.example
 backend.hcl
 !backend.hcl.example
+crash.log
+
 # SonarQube (US12) : cache local du scanner
 .scannerwork/
 .sonar/
 
 # Jenkins : artefact produit par l'étape Push ECR
 ecr-image.txt
-
-# Terraform : dossier des providers et état (l'état contient des données sensibles, il est stocké dans S3)
-.terraform/
-*.tfstate
-*.tfstate.*
-crash.log
