@@ -1,115 +1,249 @@
-# Maison Atlas — site e-commerce (Next.js + Tailwind + TypeScript)
+<div align="center">
 
-## Lancer en local
+<img src="docs/livrables/images/logo-ensa.png" alt="ENSA El Jadida" height="80">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="docs/livrables/images/logo-tri.png" alt="Département TRI" height="80">
 
-Prérequis : Node.js 20+ et PostgreSQL 15+.
+# Maison Atlas
+
+**Une boutique de vêtements en ligne et sa chaîne DevOps complète, du `git push` à la supervision.**
+
+Projet DevOps 2026 · ENSA El Jadida, département TRI, filière ISIC 3
+
+![Next.js 15](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Jenkins](https://img.shields.io/badge/Jenkins-pipeline-D24939?logo=jenkins&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-manifestes-326CE5?logo=kubernetes&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-AWS-844FBA?logo=terraform&logoColor=white)
+
+[Démarrage rapide](#démarrage-rapide) · [Pipeline](#pipeline-cicd) · [Déploiement](#déploiement) · [Supervision](#supervision) · [Documentation](#documentation) · [Équipe](#équipe)
+
+</div>
+
+![Page d'accueil de la boutique](docs/livrables/images/capture-accueil.jpg)
+
+## Le projet
+
+**Maison Atlas** permet de parcourir un catalogue de 19 articles, d'essayer une tenue en 3D sur un avatar, de créer un compte et de passer commande.
+
+Autour de la boutique, nous avons construit une chaîne DevOps : chaque modification fusionnée dans `main` est testée, emballée dans une image Docker, publiée sur AWS et mise en ligne **sans action manuelle**.
+
+| Résultat | Mesure |
+|---|---|
+| Du push au site en ligne | **5 min 15** (build n° 7) |
+| Tests automatisés | **106**, tous réussis |
+| Couverture de code (SonarQube) | **89,6 %** |
+| Code dupliqué | **0 %** |
+| Détection d'une panne | **87 secondes** |
+| Backlog Scrum | **20 user stories sur 20**, 59 points |
+
+*Mesures du 24 décembre 2026.*
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/livrables/images/capture-catalogue.jpg" alt="Catalogue"></td>
+    <td width="50%"><img src="docs/livrables/images/capture-cabine-3d.jpg" alt="Cabine d'essayage 3D"></td>
+  </tr>
+  <tr>
+    <td align="center">Le catalogue</td>
+    <td align="center">La cabine d'essayage 3D</td>
+  </tr>
+</table>
+
+## Démarrage rapide
+
+Il faut seulement [Git](https://git-scm.com) et [Docker Desktop](https://www.docker.com/products/docker-desktop/), démarré.
+
+```bash
+git clone https://github.com/IbtissamIraoui/boutique.git
+cd boutique
+docker compose up -d --build
+```
+
+La première construction dure environ 10 minutes. La commande crée la base, charge le catalogue, puis démarre tous les services :
+
+| Service | Adresse |
+|---|---|
+| Boutique | http://localhost:3000 |
+| État de santé | http://localhost:3000/api/health |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3001 (`admin` / `admin`, en local seulement) |
+
+Pour arrêter en gardant les données : `docker compose down`. Si le port 3000 est déjà pris, changez `APP_PORT` dans un fichier `.env`.
+
+<details>
+<summary><b>Développer sans Docker</b> (Node.js 22 et PostgreSQL 16)</summary>
+
+<br>
 
 ```bash
 npm install
 cp .env.example .env          # puis adapter DATABASE_URL et AUTH_SECRET
 npx prisma migrate dev        # crée les tables
-npm run db:seed               # copie le catalogue dans la base
+npm run db:seed               # charge le catalogue
 npm run dev                   # http://localhost:3000
 ```
 
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | connexion à PostgreSQL |
+| `AUTH_SECRET` | signature des sessions, 32 caractères minimum |
+| `METRICS_TOKEN` | facultatif : protège `/api/metrics` |
+| `COOKIE_SECURE` | facultatif : `false` pour servir la boutique en HTTP |
+
+</details>
+
+### Commandes utiles
+
 | Commande | Rôle |
 |---|---|
-| `npm test` | tests unitaires et API (Vitest, rapport JUnit dans `reports/`) |
-| `npm run test:coverage` | couverture (`coverage/lcov.info`, pour SonarQube) |
+| `npm test` | tests unitaires et API (Vitest) |
+| `npm run test:coverage` | tests avec couverture, pour SonarQube |
+| `npm run lint` | analyse ESLint |
 | `npm run typecheck` | vérification TypeScript |
-| `npm run lint` | analyse ESLint (règles Next.js + TypeScript) |
 | `npm run build` | build de production |
-| `npm run db:deploy` | applique les migrations (production / CI) |
+| `npm run db:deploy` | applique les migrations en production |
 
-Qualité (Douaa) : règles Git dans [`CONTRIBUTING.md`](CONTRIBUTING.md) ; tests, métriques Prometheus et SonarQube dans
-[`docs/douaa/01-documentation-technique.md`](docs/douaa/01-documentation-technique.md).
+## Architecture
 
-## Backend
+```mermaid
+flowchart LR
+  dev([Développeur]) -->|push| gh[GitHub]
+  gh -->|webhook| jk
+
+  subgraph CI[Intégration continue]
+    jk[Jenkins] --> t[Tests] --> sq[SonarQube] --> img[Image Docker]
+  end
+
+  subgraph AWS[AWS, région Paris]
+    ecr[(ECR)]
+    subgraph EC2[Serveur EC2]
+      app[Next.js] --> db[(PostgreSQL)]
+    end
+    s3[(S3, état Terraform)]
+  end
+
+  img -->|publication| ecr
+  img -->|déploiement SSH| EC2
+  ecr -->|téléchargement| app
+  tf[Terraform] -->|crée| AWS
+```
+
+| Domaine | Outils |
+|---|---|
+| Application | Next.js 15, React 19, TypeScript, Tailwind CSS, Three.js |
+| Données | PostgreSQL 16, Prisma |
+| Qualité | Vitest, ESLint, SonarQube |
+| CI/CD | Jenkins, webhook GitHub |
+| Conteneurs | Docker, Docker Compose, Kubernetes |
+| Infrastructure | Terraform, AWS (EC2, ECR, S3, IAM) |
+| Supervision | Prometheus, Grafana |
+
+Détail des composants : [document d'architecture](docs/livrables/01-architecture.md).
+
+## Pipeline CI/CD
+
+![Le pipeline CI/CD de Maison Atlas](docs/livrables/images/pipeline-usine.png)
+
+Le [`Jenkinsfile`](Jenkinsfile) décrit les étapes. La première qui échoue arrête tout : une version défectueuse n'est jamais publiée.
+
+| Étape | Ce qu'elle fait |
+|---|---|
+| Checkout, Install | récupère le code et installe les dépendances |
+| Lint, Typecheck | contrôle le code, en parallèle |
+| Tests | lance les 106 tests et mesure la couverture |
+| SonarQube, Quality Gate | analyse la qualité, si `SONARQUBE_ENABLED` vaut `true` |
+| Build image, Test de fumée | construit l'image, la démarre et interroge `/api/health` |
+| Push ECR | publie l'image `<build>-<commit>`, depuis `main` |
+| Déploiement EC2 | met l'image en ligne, si `EC2_HOST` est renseigné |
+
+Code complet expliqué : [PDF](docs/livrables/code-source-pipeline.pdf) · Installer Jenkins : [`jenkins/README.md`](jenkins/README.md) · Brancher SonarQube : [guide](docs/douaa/07-sonarqube-jenkins.md).
+
+## Déploiement
+
+| Cible | Commande ou outil | Documentation |
+|---|---|---|
+| Local | `docker compose up -d --build` | [Démarrage rapide](#démarrage-rapide) |
+| Kubernetes | `kubectl apply -k k8s` | [conteneurs](docs/ikrame/01-documentation-technique.md) |
+| AWS | Terraform, puis Jenkins | [`infra/README.md`](infra/README.md) |
+
+Sur AWS, [`deploy/deploy.sh`](deploy/deploy.sh) applique les migrations, vérifie la santé de l'application et **remet la version précédente** en cas d'échec.
+
+La version de démonstration est à l'adresse http://35.181.230.217. Pour limiter les coûts, le serveur peut être arrêté en dehors des présentations.
+
+## Supervision
+
+![Tableau de bord Grafana](docs/livrables/images/capture-grafana.png)
+
+L'application expose ses mesures sur `/api/metrics`. Prometheus les lit toutes les 15 secondes et Grafana les affiche : requêtes, latence, erreurs et mémoire. Cette supervision tourne dans l'environnement local.
+
+| Alerte | Se déclenche quand |
+|---|---|
+| `BoutiqueInaccessible` | la boutique ne répond plus pendant 1 minute |
+| `BoutiqueTauxErreursEleve` | plus de 5 % des réponses sont en erreur |
+| `BoutiqueLatenceElevee` | la latence (95e centile) dépasse 1 seconde |
+
+## API
 
 | Route | Rôle |
 |---|---|
-| `POST /api/auth/register` · `login` · `logout` · `GET /api/auth/me` | comptes clients (mot de passe haché bcrypt, session JWT en cookie httpOnly) |
-| `GET /api/products` | catalogue avec prix et stock de la base |
-| `GET /api/orders` · `POST /api/orders` | commandes du client connecté (prix recalculés côté serveur, stock décrémenté) |
-| `GET /api/health` | santé de l'app et de la base (`?probe=live` : processus seul) |
-| `GET /api/metrics` | métriques Prometheus |
+| `POST /api/auth/register`, `login`, `logout` | inscription, connexion, déconnexion |
+| `GET /api/auth/me` | client connecté |
+| `GET /api/products` | catalogue, avec prix et stock |
+| `GET` et `POST /api/orders` | commandes du client connecté |
+| `GET /api/health` | santé de l'application et de la base (`?probe=live` : application seule) |
+| `GET /api/metrics` | mesures pour Prometheus |
 
-Pages : `/connexion`, `/inscription`, `/compte` (historique des commandes). `/commande` et `/compte` exigent d'être connecté.
+## Sécurité
 
-## Structure
-- `lib/products.ts` — vos produits (nom, prix en MAD, images). **Modifiez-les ici.**
-  - Rayons (`DEPARTMENTS`) : Hauts (T-shirts, Chemises, Mailles, Sweats), Pantalons, Casquettes, Chaussures. Lien direct : `/catalogue?rayon=pantalons`.
-  - Tailles : `S`–`XL` pour les hauts, `38`–`46` pour les pantalons, pointures `39`–`45`, `Unique` pour les casquettes. La commande refuse une taille qui n'existe pas pour l'article.
-  - Seuls les articles avec un champ `garment` (les hauts) passent dans la cabine 3D.
-  - Après avoir ajouté un article, lancez `npm run db:seed` pour le créer en base : sinon la commande le refuse (« Article indisponible »).
-- Photos des pantalons, casquettes et chaussures : [Unsplash](https://unsplash.com/fr/licence) (licence gratuite, usage commercial autorisé), chargées depuis `images.unsplash.com` (helper `photo()` dans `lib/products.ts`). Remplacez-les par vos propres photos quand vous les aurez.
-- `components/ui/product-rail.tsx` — portant interactif de la page d'accueil
-- `components/cart-provider.tsx` — panier (sauvegardé dans le navigateur)
-- `app/` — pages : accueil, catalogue, fiche produit, panier, commande, compte
-- `app/api/` — API (auth, produits, commandes, santé, métriques)
-- `lib/server/` — base de données (Prisma), authentification, métriques
-- `prisma/` — schéma, migrations et données de départ
-- `tests/` — tests Vitest
+- Mots de passe hachés avec bcrypt ; session signée dans un cookie `httpOnly`.
+- Prix recalculés et stock vérifié par le serveur à chaque commande.
+- Conteneur exécuté sans privilèges administrateur.
+- Droits AWS minimaux : Jenkins peut publier une image, le serveur peut seulement la télécharger.
+- Aucun secret dans Git : ils restent dans Jenkins ou dans des fichiers `.env` ignorés.
 
-## Identité visuelle
-- Couleurs, titres, boutons (`btn-achat`, `btn-second`, `btn-laiton`), champs (`champ`), mur (`mur`) et zellige : `app/globals.css`. Changer une couleur dans `@theme` la change sur tout le site.
-- Niche en arc : `components/ui/niche.tsx`. Avatars détourés de l'accueil et de la connexion : `public/images/`.
+**Limites connues :** le site est servi en HTTP, sans certificat, et SonarQube signale 6 points de fiabilité à corriger.
 
-## À faire ensuite
-- Remplacer les images de démo par vos photos (fond transparent, format portrait 200×310 idéal pour le portant).
-- Brancher un paiement par carte.
+## Organisation du dépôt
 
-## Essayage 3D (`/essayage`)
-
-Avatars réalistes femme et homme issus de la bibliothèque **Microsoft Rocketbox** (licence MIT, voir `public/models/rocketbox/LICENSE.md`).
-Le vêtement est peint dans la texture de l'avatar : pour chaque produit, sa couleur remplace celle du haut d'origine
-en gardant les plis, les coutures et les ombres photographiées.
-Lien direct vers un article : `/essayage?product=<id>`.
-
-**Tenue complète** : tous les articles s'essaient (`slotOf` dans `lib/products.ts`) et se combinent dans la colonne « Tenue » de la cabine,
-avec « Tout ajouter » pour mettre la tenue entière au panier.
-- Haut : modèle selon `garment` (ci-dessous).
-- Pantalon et chaussures : le jean et les chaussures peints sur l'avatar prennent la couleur du produit (`recolorLegs`, masques `mask-legs-*.png`).
-  Sans pantalon ni chaussures choisis, l'avatar garde sa tenue d'origine.
-- Casquette : modélisée en 3D (`Cap` dans `avatar.tsx`) et ajustée à la tête de chaque avatar.
-- La caméra se rapproche de la tête pour une casquette et des pieds pour des chaussures (`Framing` dans `scene.tsx`).
-- La forme reste celle de l'avatar : un cargo ou un jogger s'affiche avec la coupe du jean, une derby avec celle de la chaussure d'origine.
-
-- `components/tryon3d/avatar.tsx` : chargement de l'avatar (FBX), pose des bras, matériaux, recoloration du haut.
-- `lib/tryon3d/recolor.ts` : recoloration pixel par pixel (testée dans `tests/recolor.test.ts`).
-- `lib/tryon3d/print.ts` : extrait de la photo produit le logo et les détails (boutons, poche, cordons) puis les plaque sur le devant du vêtement (zone `FRONT` de `avatar-assets.ts`, testé dans `tests/print.test.ts`).
-- `lib/tryon3d/surface.ts` : matières (shaders) — peau, denim et motif du tissu selon le vêtement (jersey, oxford, maille, molleton ; champ `weave` d'un article pour en imposer un).
-- Cols : `lib/tryon3d/collar.ts` mesure le cou de l'avatar et construit le col de chemise ou de polo (`collar: "chemise" | "polo"` sur un article), avec son ombre et ses boutons. `closeNeck` et `buildYoke` referment le décolleté de l'avatar femme sous un col (testés dans `tests/collar.test.ts` et `tests/recolor.test.ts`).
-- Décor : `components/tryon3d/decor.tsx` (mur en tadelakt, niche en arc outrepassé bordée de zellige, rideau, sol) ; l'estrade gravée est dans `scene.tsx` (`Podium`). La personne est cadrée entre les filtres et la barre d'achat (`insets`).
-- `scripts/avatar/clean_masks.py` : retire des masques les petites taches qui coloraient le jean. À relancer après `build_rocketbox.py`.
-- Ampleur : le vêtement est décollé du corps selon son type (`ease` dans `FABRIC`, en cm — t-shirt près du corps, sweat ample). `lib/tryon3d/ease.ts` calcule le décalage de chaque sommet à partir du masque du vêtement, identique des deux côtés d'une couture (testé dans `tests/ease.test.ts`).
-- Hoodie : la capuche rabattue et les cordons sont modélisés en 3D (`Hood` dans `avatar.tsx`), à la taille de chaque avatar (`HOOD_SCALE`).
-- `lib/tryon3d/avatar-assets.ts` : longueur de manche par type de vêtement, pose, rendu du tissu.
-- `components/tryon3d/scene.tsx` (lumière, ombre, rotation) et `studio.tsx` (interface, repli sans WebGL).
-- `public/models/rocketbox/<femme|homme>/` : modèle, textures, et pour chaque longueur de manche
-  (`short`, `long`) la texture du corps et son masque (`mask-*.png` : 0 autre, 128 tissu, 255 bordures).
-
-### Régénérer les avatars
-
-`scripts/avatar/build_rocketbox.py` (Python 3, Pillow, NumPy) prépare ces fichiers à partir des originaux Rocketbox :
-Female_Adult_17 (base femme, t-shirt) + manches longues de Female_Adult_15 ; Male_Adult_06 (base homme, manches longues)
-+ bras en t-shirt de Male_Adult_16. Les manches empruntées sont étirées sur la forme UV du bras de base,
-leur luminosité est alignée sur le buste et les grandes ombres peintes sont atténuées.
-
-```bash
-python3 scripts/avatar/build_rocketbox.py <dossier_rocketbox_téléchargé> public/models/rocketbox
+```text
+app/          pages et API Next.js
+components/   composants d'interface et cabine 3D
+lib/          catalogue, authentification, métriques, moteur 3D
+prisma/       schéma, migrations et données de départ
+tests/        tests Vitest
+jenkins/      image et configuration de Jenkins
+sonar/        serveur SonarQube local
+infra/        infrastructure AWS (Terraform)
+deploy/       déploiement sur EC2
+k8s/          manifestes Kubernetes
+monitoring/   Prometheus, alertes et tableau de bord Grafana
+docs/         livrables, rapport et documentation technique
 ```
 
-### Masques du pantalon et des chaussures
+## Documentation
 
-`scripts/avatar/build_leg_masks.py` (Pillow, NumPy) lit les textures déjà préparées et écrit `mask-legs-<short|long>.png`
-(0 autre, 85 pantalon, 170 chaussures) à côté d'elles. À relancer après `build_rocketbox.py` :
+| Document | Contenu |
+|---|---|
+| [Guide d'installation](docs/livrables/02-guide-installation.md) ([PDF](docs/livrables/guide-installation.pdf)) | installer, utiliser et déployer le projet pas à pas |
+| [Livrables](docs/livrables/README.md) | architecture, cahier des charges, présentation |
+| [Backlog](docs/backlog.md) | 20 user stories et leurs critères d'acceptation |
+| [Tests et qualité](docs/douaa/01-documentation-technique.md) | Vitest, métriques, SonarQube |
+| [Catalogue et style](docs/catalogue-et-style.md) | modifier les articles, les photos, les couleurs |
+| [Cabine d'essayage 3D](docs/essayage-3d.md) | avatars, vêtements, matières |
+| [Contribuer](CONTRIBUTING.md) | branches, commits et pull requests |
 
-```bash
-python3 scripts/avatar/build_leg_masks.py public/models/rocketbox
-```
+## Équipe
 
-### Ajouter un type de vêtement
+| Membre | Rôle | Domaine |
+|---|---|---|
+| **Ibtissam** | Product Owner | backlog, API Health, Jenkins, pipeline, push ECR |
+| **Douaa** | Scrum Master | Git, tests, API Metrics, SonarQube |
+| **Safaa** | Équipe de développement | Terraform, ECR et IAM, webhook, déploiement EC2 |
+| **Ikrame** | Équipe de développement | Docker, Kubernetes, Prometheus, Grafana, alertes |
 
-Ajoutez le nom à `GarmentType` (`lib/tryon3d/body-config.ts`), sa longueur de manche dans `SLEEVE`
-et son rendu de tissu dans `FABRIC` (`lib/tryon3d/avatar-assets.ts`), puis donnez ce type au champ `garment` des produits.
+## Crédits
+
+- Avatars 3D : [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licence MIT ([texte](public/models/rocketbox/LICENSE.md)).
+- Photos des pantalons, casquettes et chaussures : [Unsplash](https://unsplash.com/fr/licence).

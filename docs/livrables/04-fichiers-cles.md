@@ -1,14 +1,16 @@
 # Fichiers clés — code source du pipeline et de l'infrastructure
 
 Tous les fichiers sont dans le dépôt https://github.com/IbtissamIraoui/boutique (branche `main`).
-Ce document indique où se trouve chaque élément et ce qu'il contient ; le code complet est dans le dépôt.
+Ce document indique où se trouve chaque élément et ce qu'il contient.
+
+**Code complet du pipeline, expliqué partie par partie : [`code-source-pipeline.pdf`](code-source-pipeline.pdf).**
 
 ## 1. Vue d'ensemble
 
 | Fichier | Format | Lignes | Rôle | US | Auteur |
 |---|---|---|---|---|---|
 | `Jenkinsfile` | Groovy (pipeline déclaratif) | 234 | pipeline CI/CD complet | US14, US16, US17 | Ibtissam, Douaa, Safaa |
-| `jenkins/Dockerfile` | Dockerfile | 30 | image Jenkins avec Node.js, Docker CLI, AWS CLI | US13 | Ibtissam |
+| `jenkins/Dockerfile` | Dockerfile | 30 | image Jenkins avec Node.js 22, Docker CLI, AWS CLI | US13 | Ibtissam |
 | `jenkins/docker-compose.yml` | YAML | 22 | lancement de Jenkins | US13 | Ibtissam |
 | `jenkins/plugins.txt` | texte | — | plugins préinstallés | US13 | Ibtissam |
 | `Dockerfile` | Dockerfile | 67 | image de production de la boutique | US06 | Ikrame |
@@ -95,12 +97,12 @@ Quatre étapes : `deps` (dépendances exactes de `package-lock.json`), `tools` (
 
 | Vérification | Résultat |
 |---|---|
-| Build Jenkins | vert : lint, typecheck, 97 tests |
+| Build Jenkins | n° 11 vert de bout en bout : lint, typecheck, 106 tests, SonarQube, Quality Gate, image, push ECR et déploiement EC2 |
 | Construction de l'image Docker | réussie, test de fumée en 1 s, healthcheck `healthy` |
 | `docker compose` complet | migrations appliquées, 19 produits, santé avec la base en 200 |
 | `promtool check config` et `promtool test rules` | réussis |
 | Grafana | source Prometheus en ligne, tableau de bord alimenté |
 | Alerte `BoutiqueInaccessible` | déclenchée 87 s après l'arrêt de l'application |
-| `kubectl kustomize k8s` | 7 ressources générées sans erreur |
+| Kubernetes | 3 pods prêts sur le cluster de Docker Desktop, aucun redémarrage |
 | `docker compose config` (production) | valide |
 | Recherche de secrets dans Git | aucun |
