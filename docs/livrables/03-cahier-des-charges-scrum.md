@@ -1,5 +1,7 @@
 # Cahier des charges (format Scrum) — Maison Atlas
 
+Version complète à imprimer : [PDF](cahier-des-charges-scrum.pdf).
+
 ## 1. Contexte et objectif
 
 **Maison Atlas** est une boutique de vêtements en ligne : catalogue par rayons, comptes clients, commandes et cabine d'essayage 3D.
@@ -54,12 +56,14 @@ Détail et critères d'acceptation : [`docs/backlog.md`](../backlog.md).
 
 Sprints reconstitués à partir de l'historique Git du dépôt.
 
-| Sprint | Dates | Objectif | Livré (code fusionné dans `main`) |
-|---|---|---|---|
-| **Sprint 0** | 07 → 17/12 | Application de base et organisation | Application Next.js, backend, cabine 3D ; US02 Backlog, US03 Health |
-| **Sprint 1** | 18 → 21/12 | Intégration continue et qualité | US13 Jenkins, US14 Jenkinsfile (build vert), US01 Git, US04 Tests, US05 Metrics, US12 SonarQube (analyse) |
-| **Sprint 2** | 22 → 24/12 | Infrastructure, conteneurs, supervision, intégration | US06, US07, US08, US09, US10, US11, US15, US17, US18, US19, US20 ; PR n°3 à n°9 fusionnées |
-| **Sprint 3** | à partir du 25/12 | Mise en production et soutenance | Validation de US16, US17, US09 à US11 et US12 sur AWS ; répétition et démonstration |
+| Sprint | Dates | Objectif | User stories | Points |
+|---|---|---|---|---|
+| **Sprint 0** | 07 → 17/12 | Application de base et backlog | US02, US03 et la boutique (catalogue, comptes, commandes, cabine 3D) | 2 |
+| **Sprint 1** | 18 → 21/12 | Intégration continue et tests | US01, US04, US05, US13, US14 | 16 |
+| **Sprint 2** | 22 → 24/12 | Conteneurs, AWS, qualité, supervision et mise en ligne | US06, US07, US08, US09, US10, US11, US12, US15, US16, US17, US18, US19, US20 | 41 |
+| **Sprint 3** | à partir du 25/12 | Préparation de la soutenance | Documents, répétition, démonstration | – |
+
+US12 et US16 sont placées dans le sprint de leur validation dans Jenkins et sur AWS.
 
 ## 6. Définition de « Fini »
 
