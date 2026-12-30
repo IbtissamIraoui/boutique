@@ -55,7 +55,7 @@ flowchart LR
 | Application | Next.js 15, TypeScript, Prisma, PostgreSQL | Boutique en ligne, comptes clients, commandes, cabine d'essayage 3D | `app/`, `lib/`, `prisma/` | Équipe |
 | Sondes | API Next.js | `/api/health` (santé), `/api/metrics` (Prometheus) | `app/api/health/route.ts`, `app/api/metrics/route.ts` | Ibtissam, Douaa |
 | Versionnage | Git, GitHub | Une branche par membre, fusion par pull request | `CONTRIBUTING.md`, `.gitattributes` | Douaa |
-| Tests | Vitest | 97 tests, rapport JUnit, couverture LCOV | `tests/`, `vitest.config.ts` | Douaa |
+| Tests | Vitest | 106 tests, rapport JUnit, couverture LCOV | `tests/`, `vitest.config.ts` | Douaa |
 | Qualité | SonarQube | Analyse statique, Quality Gate bloquante | `sonar-project.properties`, `sonar/` | Douaa |
 | Intégration continue | Jenkins (Docker) | Pipeline déclaratif déclenché à chaque push | `Jenkinsfile`, `jenkins/` | Ibtissam |
 | Conteneur | Docker | Image de production multi-étapes, non-root, avec `HEALTHCHECK` | `Dockerfile`, `.dockerignore` | Ikrame |
